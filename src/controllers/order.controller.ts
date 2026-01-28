@@ -1,0 +1,412 @@
+import type { Response, NextFunction } from 'express';
+import Order from '../models/Order.js';
+import MenuItem from '../models/MenuItem.js';
+import User from '../models/User.js';
+import Zone from '../models/Zone.js';
+import type { AuthRequest } from '../types/index.js';
+import { calculateLoyaltyPoints } from '../services/pointsService.js';
+import { validateOrderData } from '../utils/validators.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constants.js';
+
+/**
+ * Créer une nouvelle commande
+ */
+export const createOrder = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { items, deliveryAddress, paymentMethod, notes, restaurantId } = req.body;
+
+    // Validation des données
+    const validation = validateOrderData({ items, deliveryAddress, paymentMethod });
+    if (!validation.isValid) {
+      res.status(400).json({
+        success: false,
+        message: validation.errors.join(', '),
+      });
+      return;
+    }
+
+    // Vérifier et calculer le total
+    let totalAmount = 0;
+    const orderItems = [];
+
+    for (const item of items) {
+      const menuItem = await MenuItem.findById(item.menuItem);
+
+      if (!menuItem) {
+        res.status(404).json({
+          success: false,
+          message: `Article ${item.menuItem} non trouvé`,
+        });
+        return;
+      }
+
+      if (!menuItem.isAvailable) {
+        res.status(400).json({
+          success: false,
+          message: `${menuItem.name} n'est plus disponible`,
+        });
+        return;
+      }
+
+      const itemTotal = menuItem.price * item.quantity;
+      totalAmount += itemTotal;
+
+      orderItems.push({
+        menuItem: menuItem._id,
+        name: menuItem.name,
+        quantity: item.quantity,
+        price: menuItem.price,
+      });
+    }
+
+    // Récupérer les frais de livraison
+    const zone = await Zone.findOne({
+      name: deliveryAddress.zone,
+      isActive: true,
+    });
+
+    if (!zone) {
+      res.status(400).json({
+        success: false,
+        message: 'Zone de livraison non disponible',
+      });
+      return;
+    }
+
+    const deliveryFee = zone.deliveryFee;
+    totalAmount += deliveryFee;
+
+    // Calculer les points de fidélité
+    const pointsEarned = calculateLoyaltyPoints(totalAmount);
+
+    // Créer la commande
+    const order = await Order.create({
+      customer: req.user!.id,
+      restaurant: restaurantId,
+      items: orderItems,
+      totalAmount,
+      deliveryFee,
+      deliveryAddress,
+      paymentMethod,
+      notes,
+      pointsEarned,
+      status: ORDER_STATUS.PENDING,
+    });
+
+    // Mettre à jour les points de l'utilisateur
+    await User.findByIdAndUpdate(req.user!.id, {
+      $inc: { loyaltyPoints: pointsEarned },
+    });
+
+    // Populer les informations
+    await order.populate([
+      { path: 'customer', select: 'name phone email' },
+      { path: 'restaurant', select: 'name phone whatsappNumber' },
+    ]);
+
+    res.status(201).json({
+      success: true,
+      message: SUCCESS_MESSAGES.ORDER_CREATED,
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer les commandes de l'utilisateur connecté
+ */
+export const getMyOrders = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const orders = await Order.find({ customer: req.user!.id })
+      .populate('restaurant', 'name logo phone')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      data: { orders },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer une commande spécifique
+ */
+export const getOrderById = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const order = await Order.findById(req.params.id)
+      .populate('customer', 'name phone email')
+      .populate('restaurant', 'name phone whatsappNumber logo')
+      .populate('items.menuItem', 'name imageUrl');
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    // Vérifier les permissions
+    if (
+      req.user!.role === 'client' &&
+      order.customer._id.toString() !== req.user!.id
+    ) {
+      res.status(403).json({
+        success: false,
+        message: ERROR_MESSAGES.FORBIDDEN,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer toutes les commandes (Admin/Restaurant)
+ */
+export const getAllOrders = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { status, startDate, endDate, restaurant } = req.query;
+
+    const filter: any = {};
+
+    if (status) filter.status = status;
+    if (restaurant) filter.restaurant = restaurant;
+
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) filter.createdAt.$gte = new Date(startDate as string);
+      if (endDate) filter.createdAt.$lte = new Date(endDate as string);
+    }
+
+    const orders = await Order.find(filter)
+      .populate('customer', 'name phone email')
+      .populate('restaurant', 'name')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: orders.length,
+      data: { orders },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Mettre à jour le statut d'une commande
+ */
+export const updateOrderStatus = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { status } = req.body;
+
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    // Mettre à jour le statut
+    order.status = status;
+
+    if (status === ORDER_STATUS.ACCEPTED) {
+      order.acceptedAt = new Date();
+    } else if (status === ORDER_STATUS.DELIVERED) {
+      order.deliveredAt = new Date();
+    }
+
+    await order.save();
+
+    // Populer les informations
+    await order.populate([
+      { path: 'customer', select: 'name phone email' },
+      { path: 'restaurant', select: 'name phone whatsappNumber' },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: SUCCESS_MESSAGES.ORDER_UPDATED,
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Annuler une commande
+ */
+export const cancelOrder = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { reason } = req.body;
+
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    // Vérifier si la commande peut être annulée
+    if (
+      order.status === ORDER_STATUS.DELIVERED ||
+      order.status === ORDER_STATUS.CANCELLED
+    ) {
+      res.status(400).json({
+        success: false,
+        message: 'Cette commande ne peut pas être annulée',
+      });
+      return;
+    }
+
+    order.status = ORDER_STATUS.CANCELLED;
+    order.cancelledAt = new Date();
+    order.cancelReason = reason;
+
+    await order.save();
+
+    // Retirer les points de fidélité si nécessaire
+    if (order.pointsEarned > 0) {
+      await User.findByIdAndUpdate(order.customer, {
+        $inc: { loyaltyPoints: -order.pointsEarned },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Commande annulée',
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Statistiques du jour
+ */
+export const getTodayStats = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const endOfDay = new Date();
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const orders = await Order.find({
+      createdAt: { $gte: startOfDay, $lte: endOfDay },
+      status: { $ne: ORDER_STATUS.CANCELLED },
+    });
+
+    const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+    const totalOrders = orders.length;
+    const pendingOrders = orders.filter((o) => o.status === ORDER_STATUS.PENDING).length;
+    const deliveredOrders = orders.filter((o) => o.status === ORDER_STATUS.DELIVERED).length;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalRevenue,
+        totalOrders,
+        pendingOrders,
+        deliveredOrders,
+        averageOrderValue: totalOrders > 0 ? totalRevenue / totalOrders : 0,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Recommander (créer une nouvelle commande basée sur une ancienne)
+ */
+export const reorder = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const previousOrder = await Order.findById(req.params.id);
+
+    if (!previousOrder) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    // Vérifier que c'est bien la commande de l'utilisateur
+    if (previousOrder.customer.toString() !== req.user!.id) {
+      res.status(403).json({
+        success: false,
+        message: ERROR_MESSAGES.FORBIDDEN,
+      });
+      return;
+    }
+
+    // Créer une nouvelle commande avec les mêmes items
+    const { deliveryAddress, paymentMethod } = req.body;
+
+    req.body.items = previousOrder.items.map((item) => ({
+      menuItem: item.menuItem,
+      quantity: item.quantity,
+    }));
+    req.body.restaurantId = previousOrder.restaurant;
+    req.body.deliveryAddress = deliveryAddress || previousOrder.deliveryAddress;
+    req.body.paymentMethod = paymentMethod || previousOrder.paymentMethod;
+
+    // Appeler createOrder
+    await createOrder(req, res, next);
+  } catch (error) {
+    next(error);
+  }
+};
