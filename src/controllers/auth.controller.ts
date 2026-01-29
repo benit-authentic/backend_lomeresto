@@ -29,12 +29,19 @@ export const register = async (
     const normalizedPhone = normalizeTogoPhone(phone);
 
     // Vérifier si l'utilisateur existe déjà
+    const existingQuery: any[] = [{ phone: normalizedPhone }];
+    
+    // Ajouter l'email à la recherche seulement s'il est fourni
+    if (email) {
+      existingQuery.push({ email: email.toLowerCase() });
+    }
+    
     const existingUser = await User.findOne({
-      $or: [{ email: email.toLowerCase() }, { phone: normalizedPhone }],
+      $or: existingQuery,
     });
 
     if (existingUser) {
-      if (existingUser.email === email.toLowerCase()) {
+      if (email && existingUser.email === email.toLowerCase()) {
         res.status(400).json({
           success: false,
           message: ERROR_MESSAGES.EMAIL_EXISTS,
@@ -51,13 +58,19 @@ export const register = async (
     }
 
     // Créer l'utilisateur
-    const user = await User.create({
+    const userData: any = {
       name: name.trim(),
-      email: email.toLowerCase().trim(),
       phone: normalizedPhone,
       password,
       role: role || 'client',
-    });
+    };
+    
+    // Ajouter l'email seulement s'il est fourni
+    if (email) {
+      userData.email = email.toLowerCase().trim();
+    }
+    
+    const user = await User.create(userData);
 
     // Générer le token
     const token = generateToken({
@@ -96,24 +109,27 @@ export const login = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { identifier, password } = req.body;
+    const { identifier, email, phone, password } = req.body;
+    
+    // Accepter identifier, email ou phone (priorité au téléphone)
+    const loginIdentifier = identifier || phone || email;
 
-    if (!identifier || !password) {
+    if (!loginIdentifier || !password) {
       res.status(400).json({
         success: false,
-        message: 'Email/Téléphone et mot de passe requis',
+        message: 'Téléphone/Email et mot de passe requis',
       });
       return;
     }
 
     // Normaliser l'identifiant si c'est un téléphone
-    const normalizedIdentifier = identifier.includes('@')
-      ? identifier.toLowerCase()
-      : normalizeTogoPhone(identifier);
+    const normalizedIdentifier = loginIdentifier.includes('@')
+      ? loginIdentifier.toLowerCase()
+      : normalizeTogoPhone(loginIdentifier);
 
-    // Trouver l'utilisateur
+    // Trouver l'utilisateur (priorité au téléphone)
     const user = await User.findOne({
-      $or: [{ email: normalizedIdentifier }, { phone: normalizedIdentifier }],
+      $or: [{ phone: normalizedIdentifier }, { email: normalizedIdentifier }],
     }).select('+password');
 
     if (!user) {

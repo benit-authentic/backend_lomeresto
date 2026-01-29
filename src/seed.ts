@@ -39,7 +39,7 @@ const seedData = async () => {
       role: 'restaurant',
     });
 
-    // Client test
+    // Client test avec email
     const client = await User.create({
       name: 'Client Test',
       email: 'client@test.com',
@@ -55,6 +55,25 @@ const seedData = async () => {
           },
           landmark: 'Face à la pharmacie, grand portail bleu',
           zone: 'Hédzranawoé',
+        },
+      ],
+    });
+
+    // Client sans email (téléphone uniquement)
+    const clientPhoneOnly = await User.create({
+      name: 'Kofi Mensah',
+      phone: '+22890234567',
+      password: 'kofi123',
+      role: 'client',
+      addresses: [
+        {
+          label: 'Maison',
+          gpsCoordinates: {
+            latitude: 6.1410,
+            longitude: 1.2312,
+          },
+          landmark: 'Près du marché, maison verte',
+          zone: 'Adidogomé',
         },
       ],
     });
@@ -85,13 +104,20 @@ const seedData = async () => {
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('👨‍💼 Admin:');
     console.log('   Email: admin@lomefood.com');
+    console.log('   Téléphone: +22890000001');
     console.log('   Password: admin123');
     console.log('\n🏪 Restaurant:');
     console.log('   Email: resto@lomefood.com');
+    console.log('   Téléphone: +22890000002');
     console.log('   Password: resto123');
-    console.log('\n👤 Client:');
+    console.log('\n👤 Client (avec email):');
     console.log('   Email: client@test.com');
+    console.log('   Téléphone: +22890123456');
     console.log('   Password: client123');
+    console.log('\n👤 Client (téléphone uniquement):');
+    console.log('   Nom: Kofi Mensah');
+    console.log('   Téléphone: +22890234567 ou 90234567');
+    console.log('   Password: kofi123');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
     process.exit(0);

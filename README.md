@@ -22,6 +22,7 @@
 **Lomé Food Express** est une API REST complète développée avec Node.js, TypeScript et Express pour gérer une plateforme de commande de repas en ligne destinée aux restaurants de Lomé, Togo. L'API offre des fonctionnalités avancées incluant :
 
 - 🔐 Authentification JWT multi-rôles (Client, Restaurant, Admin)
+- 📱 Connexion par téléphone (adapté au Togo) avec email optionnel
 - 🍕 Gestion complète du menu avec upload d'images optimisées
 - 📦 Système de commandes en temps réel avec Socket.io
 - 💳 Calcul automatique des frais de livraison par zone GPS
@@ -262,9 +263,11 @@ lomeresto/
 
 | Méthode | Endpoint | Description | Auth |
 |---------|----------|-------------|------|
-| `POST` | `/register` | Inscription (client/restaurant) | ❌ |
-| `POST` | `/login` | Connexion | ❌ |
+| `POST` | `/register` | Inscription (téléphone obligatoire, email optionnel) | ❌ |
+| `POST` | `/login` | Connexion (téléphone ou email) | ❌ |
 | `GET` | `/profile` | Profil utilisateur | ✅ |
+
+**📝 Note:** L'inscription requiert un **numéro de téléphone togolais** (obligatoire) et l'**email est optionnel**. La connexion peut se faire par téléphone (recommandé) ou email si fourni.
 
 ### 🍽️ Menu (`/api/menu`)
 
@@ -305,11 +308,11 @@ lomeresto/
 
 | Méthode | Endpoint | Description | Auth |
 |---------|----------|-------------|------|
-| `GET` | `/dashboard/stats` | Statistiques complètes | ✅ Admin |
-| `GET` | `/users` | Liste des utilisateurs | ✅ Admin |
-| `PATCH` | `/users/:id/ban` | Bannir un utilisateur | ✅ Admin |
-| `PATCH` | `/users/:id/unban` | Débannir | ✅ Admin |
-| `GET` | `/orders/:id/pdf` | Générer PDF de commande | ✅ Admin |
+| `GET` | `/dashboard/stats` | Statistiques complètes | ✅ Admin/Restaurant |
+| `GET` | `/users` | Liste des utilisateurs | ✅ Admin/Restaurant |
+| `PATCH` | `/users/:id/ban` | Bannir un utilisateur | ✅ Admin/Restaurant |
+| `PATCH` | `/users/:id/unban` | Débannir | ✅ Admin/Restaurant |
+| `GET` | `/orders/:id/pdf` | Générer PDF de commande | ✅ Admin/Restaurant |
 
 ### 🗺️ Zones de livraison (`/api/zones`)
 
@@ -317,9 +320,9 @@ lomeresto/
 |---------|----------|-------------|------|
 | `GET` | `/` | Liste des zones | ❌ |
 | `POST` | `/calculate-fee` | Calculer frais de livraison | ❌ |
-| `POST` | `/` | Créer une zone | ✅ Admin |
-| `PUT` | `/:id` | Modifier une zone | ✅ Admin |
-| `DELETE` | `/:id` | Supprimer une zone | ✅ Admin |
+| `POST` | `/` | Créer une zone | ✅ Admin/Restaurant |
+| `PUT` | `/:id` | Modifier une zone | ✅ Admin/Restaurant |
+| `DELETE` | `/:id` | Supprimer une zone | ✅ Admin/Restaurant |
 
 ---
 
@@ -360,13 +363,46 @@ L'API utilise JWT pour sécuriser les endpoints. Après connexion, incluez le to
 Authorization: Bearer <votre-token-jwt>
 ```
 
+### Exemples d'utilisation
+
+**Inscription (téléphone obligatoire, email optionnel) :**
+```json
+POST /api/auth/register
+{
+  "name": "Jean Dupont",
+  "phone": "90123456",
+  "password": "Password123!",
+  "email": "jean@example.com"  // Optionnel
+}
+```
+
+**Connexion par téléphone (recommandé) :**
+```json
+POST /api/auth/login
+{
+  "phone": "90123456",
+  "password": "Password123!"
+}
+```
+
+**Connexion par email (si fourni à l'inscription) :**
+```json
+POST /api/auth/login
+{
+  "email": "jean@example.com",
+  "password": "Password123!"
+}
+```
+
 ### Rôles utilisateurs
 
 | Rôle | Permissions |
 |------|-------------|
-| `client` | Passer des commandes, gérer son profil, voir ses points |
-| `restaurant` | Gérer le menu, voir les commandes, modifier les statuts |
-| `admin` | Accès complet, dashboard, statistiques, gestion des utilisateurs |
+| `client` | Passer des commandes, gérer son profil, voir ses points de fidélité, gérer ses adresses |
+| `restaurant` | Gérer le menu, voir toutes les commandes, modifier les statuts, gérer les zones de livraison, bannir des clients, générer des factures PDF, accès au dashboard |
+| `admin` | Accès complet (mêmes permissions que restaurant + gestion technique) |
+
+**🏪 Note:** Le système est conçu pour un **mono-restaurant**. Le rôle `restaurant` est le propriétaire qui gère tout de manière autonome.
 
 ---
 

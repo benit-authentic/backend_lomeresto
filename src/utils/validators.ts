@@ -84,7 +84,7 @@ export const formatPrice = (price: number): string => {
  */
 export const validateRegistrationData = (data: {
   name: string;
-  email: string;
+  email?: string;
   phone: string;
   password: string;
 }): { isValid: boolean; errors: string[] } => {
@@ -94,7 +94,8 @@ export const validateRegistrationData = (data: {
     errors.push('Le nom doit contenir au moins 2 caractères');
   }
 
-  if (!isValidEmail(data.email)) {
+  // Email optionnel mais validé si fourni
+  if (data.email && !isValidEmail(data.email)) {
     errors.push('Email invalide');
   }
 
