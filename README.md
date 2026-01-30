@@ -531,7 +531,8 @@ Ce projet est sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus
 
 ## 👨‍💻 Auteur
 
-**Benit EDOUH-SEWA**  
+**Bénit EDOUH-SEWA**  
+💻 Développeur Fullstack Web & Mobile  
 🌍 Lomé, Togo
 
 ---

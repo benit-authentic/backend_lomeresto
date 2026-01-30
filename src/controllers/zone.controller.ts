@@ -124,9 +124,11 @@ export const calculateDeliveryFee = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { zoneName } = req.body;
+    // Accepter "zone" ou "zoneName" pour plus de flexibilité
+    const { zoneName, zone } = req.body;
+    const zoneNameToSearch = zoneName || zone;
 
-    if (!zoneName) {
+    if (!zoneNameToSearch) {
       res.status(400).json({
         success: false,
         message: 'Le nom de la zone est requis',
@@ -134,12 +136,12 @@ export const calculateDeliveryFee = async (
       return;
     }
 
-    const zone = await Zone.findOne({
-      name: zoneName,
+    const foundZone = await Zone.findOne({
+      name: zoneNameToSearch,
       isActive: true,
     });
 
-    if (!zone) {
+    if (!foundZone) {
       res.status(404).json({
         success: false,
         message: 'Zone non trouvée ou inactive',
@@ -150,8 +152,8 @@ export const calculateDeliveryFee = async (
     res.status(200).json({
       success: true,
       data: {
-        zone: zone.name,
-        deliveryFee: zone.deliveryFee,
+        zone: foundZone.name,
+        deliveryFee: foundZone.deliveryFee,
       },
     });
   } catch (error) {

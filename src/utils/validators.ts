@@ -55,16 +55,38 @@ export const isValidQuantity = (quantity: number): boolean => {
 
 /**
  * Normalise un numéro de téléphone togolais
+ * Gère tous les formats possibles :
+ * - 90123456 → +22890123456
+ * - 22890123456 → +22890123456
+ * - +22890123456 → +22890123456
+ * - 0022890123456 → +22890123456
+ * - 90 12 34 56 → +22890123456
  */
 export const normalizeTogoPhone = (phone: string): string => {
-  // Enlever les espaces et les tirets
-  let cleaned = phone.replace(/[\s-]/g, '');
+  // Enlever les espaces, tirets, parenthèses
+  let cleaned = phone.replace(/[\s\-()]/g, '');
   
-  // Ajouter +228 si nécessaire
-  if (!cleaned.startsWith('+228') && cleaned.length === 8) {
-    cleaned = '+228' + cleaned;
+  // Remplacer 00 par + au début
+  if (cleaned.startsWith('00')) {
+    cleaned = '+' + cleaned.substring(2);
   }
   
+  // Si commence par +228, c'est bon
+  if (cleaned.startsWith('+228')) {
+    return cleaned;
+  }
+  
+  // Si commence par 228 (sans +), ajouter le +
+  if (cleaned.startsWith('228') && cleaned.length === 11) {
+    return '+' + cleaned;
+  }
+  
+  // Si c'est juste 8 chiffres (90123456), ajouter +228
+  if (cleaned.length === 8 && /^[0-9]{8}$/.test(cleaned)) {
+    return '+228' + cleaned;
+  }
+  
+  // Retourner tel quel si aucun format reconnu (sera invalidé par la validation)
   return cleaned;
 };
 
