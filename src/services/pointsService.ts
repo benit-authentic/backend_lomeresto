@@ -1,9 +1,10 @@
 /**
  * Calcule les points de fidélité gagnés sur une commande
- * Règle: 1 point pour chaque tranche de 1000 F dépensés
+ * Règle: 1 point pour chaque tranche de 5000 FCFA dépensés
+ * Exemple: 10 000 FCFA = 2 points, 15 000 FCFA = 3 points
  */
 export const calculateLoyaltyPoints = (totalAmount: number): number => {
-  return Math.floor(totalAmount / 1000);
+  return Math.floor(totalAmount / 5000);
 };
 
 /**

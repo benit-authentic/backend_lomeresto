@@ -23,7 +23,8 @@ export interface IUser extends Document {
   phone: string;
   password: string;
   role: 'client' | 'admin' | 'restaurant';
-  loyaltyPoints: number;
+  loyaltyPoints: number;      // Points totaux à vie (jamais réinitialisés)
+  seasonPoints: number;       // Points de la saison actuelle (réinitialisables)
   isActive: boolean;
   isBanned: boolean;
   addresses: IUserAddress[];
@@ -86,8 +87,11 @@ export interface IOrder extends Document {
       longitude: number;
     };
     landmark: string;
-    zone: string;
+    zone?: string;  // Optionnel - utilisé uniquement si pas de GPS ou pour affichage
+    googleMapsUrl?: string;  // Lien Google Maps pour navigation
   };
+  distance?: number;  // Distance en km (calculée avec Haversine)
+  estimatedDeliveryTime?: number;  // Temps estimé en minutes
   status: OrderStatus;
   pointsEarned: number;
   paymentMethod: 'cash' | 'mobile_money';
@@ -114,6 +118,10 @@ export interface IRestaurant extends Document {
   logo: string;
   isActive: boolean;
   owner: Types.ObjectId;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
   openingHours: {
     [key: string]: {
       open: string;

@@ -419,7 +419,7 @@ POST /api/auth/login
   </tr>
   <tr>
     <td>✅ <strong>Points de fidélité</strong></td>
-    <td>1% du montant converti en points (1 FCFA = 1 point)</td>
+    <td>Système double compteur: 1 point = 5 000 FCFA (total à vie + saison)</td>
   </tr>
   <tr>
     <td>✅ <strong>Notifications temps réel</strong></td>

@@ -9,6 +9,9 @@ import { configureSocket } from './config/socket.js';
 import { swaggerSpec } from './config/swagger.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
+// Charger tous les modèles (enregistrement Mongoose)
+import './models/index.js';
+
 // Routes
 import authRoutes from './routes/auth.routes.js';
 import menuRoutes from './routes/menu.routes.js';

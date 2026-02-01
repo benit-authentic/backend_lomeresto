@@ -69,9 +69,21 @@ const orderSchema = new Schema<IOrder>(
       },
       zone: {
         type: String,
-        required: [true, 'La zone est requise'],
+        required: false,  // Optionnel - uniquement si pas de GPS
         trim: true,
       },
+      googleMapsUrl: {
+        type: String,
+        trim: true,
+      },
+    },
+    distance: {
+      type: Number,
+      min: 0,
+    },
+    estimatedDeliveryTime: {
+      type: Number,
+      min: 0,
     },
     status: {
       type: String,
@@ -85,7 +97,8 @@ const orderSchema = new Schema<IOrder>(
     },
     paymentMethod: {
       type: String,
-      enum: ['cash', 'mobile_money'],
+      enum: ['cash'],
+      default: 'cash',
       required: true,
     },
     notes: {

@@ -20,7 +20,7 @@ const menuItemSchema = new Schema<IMenuItem>(
     },
     category: {
       type: String,
-      enum: ['plat', 'pack', 'boisson', 'dessert'],
+      enum: ['plat', 'grillade', 'accompagnement', 'pack', 'boisson', 'dessert'],
       required: [true, 'La catégorie est requise'],
     },
     imageUrl: {

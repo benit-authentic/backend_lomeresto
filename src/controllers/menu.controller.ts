@@ -1,5 +1,6 @@
 import type { Response, NextFunction } from 'express';
 import MenuItem from '../models/MenuItem.js';
+import Restaurant from '../models/Restaurant.js';
 import type { AuthRequest } from '../types/index.js';
 import { uploadImage, deleteImage } from '../services/imageService.js';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../utils/constants.js';

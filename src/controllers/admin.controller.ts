@@ -237,3 +237,79 @@ export const generatePDF = async (
     next(error);
   }
 };
+
+/**
+ * Récupérer le top des clients par points de saison
+ */
+export const getTopClients = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 5;
+
+    const topClients = await User.find({ role: 'client' })
+      .select('name phone email seasonPoints loyaltyPoints')
+      .sort({ seasonPoints: -1 })
+      .limit(limit);
+
+    res.status(200).json({
+      success: true,
+      count: topClients.length,
+      data: { topClients },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer le classement complet des clients
+ */
+export const getFullLeaderboard = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const clients = await User.find({ role: 'client' })
+      .select('name phone email seasonPoints loyaltyPoints')
+      .sort({ seasonPoints: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: clients.length,
+      data: { clients },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Réinitialiser les points de saison pour tous les clients
+ */
+export const resetSeasonPoints = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const result = await User.updateMany(
+      { role: 'client' },
+      { $set: { seasonPoints: 0 } }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Points de saison réinitialisés avec succès',
+      data: {
+        clientsUpdated: result.modifiedCount,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

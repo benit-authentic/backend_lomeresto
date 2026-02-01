@@ -39,6 +39,13 @@ const userSchema = new Schema<IUser>(
       type: Number,
       default: 0,
       min: 0,
+      comment: 'Points totaux à vie (jamais réinitialisés)',
+    },
+    seasonPoints: {
+      type: Number,
+      default: 0,
+      min: 0,
+      comment: 'Points de la saison actuelle (réinitialisables)',
     },
     isActive: {
       type: Boolean,

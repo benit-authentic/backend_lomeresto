@@ -3,10 +3,17 @@ import Order from '../models/Order.js';
 import MenuItem from '../models/MenuItem.js';
 import User from '../models/User.js';
 import Zone from '../models/Zone.js';
+import Restaurant from '../models/Restaurant.js';
 import type { AuthRequest } from '../types/index.js';
 import { calculateLoyaltyPoints } from '../services/pointsService.js';
 import { validateOrderData } from '../utils/validators.js';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constants.js';
+import {
+  calculateDistance,
+  calculateDeliveryFee as calculateFeeByDistance,
+  generateGoogleMapsUrl,
+  estimateDeliveryTime,
+} from '../utils/distance.js';
 
 /**
  * Créer une nouvelle commande
@@ -63,43 +70,113 @@ export const createOrder = async (
       });
     }
 
-    // Récupérer les frais de livraison
-    const zone = await Zone.findOne({
-      name: deliveryAddress.zone,
-      isActive: true,
-    });
+    // Récupérer le restaurant
+    const restaurant = restaurantId
+      ? await Restaurant.findById(restaurantId)
+      : await Restaurant.findOne({ isActive: true });
 
-    if (!zone) {
-      res.status(400).json({
+    if (!restaurant) {
+      res.status(404).json({
         success: false,
-        message: 'Zone de livraison non disponible',
+        message: 'Restaurant non trouvé',
       });
       return;
     }
 
-    const deliveryFee = zone.deliveryFee;
+    // Calculer les frais de livraison
+    let deliveryFee = 0;
+    let distance: number | undefined;
+    let estimatedTime: number | undefined;
+    let googleMapsUrl: string | undefined;
+    let calculationMethod: 'gps' | 'zone' = 'zone';
+
+    // PRIORITÉ 1 : Si les coordonnées GPS sont fournies ET le restaurant a des coordonnées
+    // → CALCUL PAR DISTANCE (zone ignorée même si fournie)
+    if (
+      deliveryAddress.gpsCoordinates?.latitude &&
+      deliveryAddress.gpsCoordinates?.longitude &&
+      restaurant.location?.latitude &&
+      restaurant.location?.longitude
+    ) {
+      // ✅ Calcul basé sur la distance GPS (PRIORITAIRE)
+      distance = calculateDistance(
+        restaurant.location.latitude,
+        restaurant.location.longitude,
+        deliveryAddress.gpsCoordinates.latitude,
+        deliveryAddress.gpsCoordinates.longitude
+      );
+      deliveryFee = calculateFeeByDistance(distance);
+      estimatedTime = estimateDeliveryTime(distance);
+      googleMapsUrl = generateGoogleMapsUrl(
+        deliveryAddress.gpsCoordinates.latitude,
+        deliveryAddress.gpsCoordinates.longitude
+      );
+      calculationMethod = 'gps';
+
+      console.log(`📍 Calcul GPS: ${distance} km → ${deliveryFee} FCFA`);
+    } else {
+      // PRIORITÉ 2 : Pas de GPS → Calcul basé sur la zone (mode manuel)
+      if (!deliveryAddress.zone) {
+        res.status(400).json({
+          success: false,
+          message: 'Coordonnées GPS ou nom de zone requis pour calculer les frais de livraison',
+        });
+        return;
+      }
+
+      const zone = await Zone.findOne({
+        name: deliveryAddress.zone,
+        isActive: true,
+      });
+
+      if (!zone) {
+        res.status(400).json({
+          success: false,
+          message: `Zone "${deliveryAddress.zone}" non trouvée ou inactive`,
+        });
+        return;
+      }
+
+      deliveryFee = zone.deliveryFee;
+      calculationMethod = 'zone';
+
+      console.log(`📌 Calcul par zone: ${deliveryAddress.zone} → ${deliveryFee} FCFA`);
+    }
+
     totalAmount += deliveryFee;
 
     // Calculer les points de fidélité
     const pointsEarned = calculateLoyaltyPoints(totalAmount);
 
-    // Créer la commande
-    const order = await Order.create({
+    // Créer la commande avec les nouvelles informations
+    const orderData: any = {
       customer: req.user!.id,
-      restaurant: restaurantId,
+      restaurant: restaurant._id,
       items: orderItems,
       totalAmount,
       deliveryFee,
-      deliveryAddress,
+      deliveryAddress: {
+        ...deliveryAddress,
+        googleMapsUrl,
+      },
       paymentMethod,
       notes,
       pointsEarned,
       status: ORDER_STATUS.PENDING,
-    });
+    };
 
-    // Mettre à jour les points de l'utilisateur
+    // Ajouter distance et temps estimé si calculés
+    if (distance !== undefined) orderData.distance = distance;
+    if (estimatedTime !== undefined) orderData.estimatedDeliveryTime = estimatedTime;
+
+    const order = await Order.create(orderData);
+
+    // Mettre à jour les points de l'utilisateur (total à vie + saison)
     await User.findByIdAndUpdate(req.user!.id, {
-      $inc: { loyaltyPoints: pointsEarned },
+      $inc: {
+        loyaltyPoints: pointsEarned, // Points totaux à vie
+        seasonPoints: pointsEarned, // Points de saison
+      },
     });
 
     // Populer les informations

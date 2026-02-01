@@ -5,6 +5,7 @@ import {
   updateZone,
   deleteZone,
   calculateDeliveryFee,
+  calculateDeliveryFeeByDistance,
 } from '../controllers/zone.controller.js';
 import { protect } from '../middleware/auth.js';
 import { restrictTo } from '../middleware/admin.js';
@@ -178,5 +179,78 @@ router.put('/:id', protect, restrictTo('admin', 'restaurant'), updateZone);
  *         description: Zone supprimée
  */
 router.delete('/:id', protect, restrictTo('admin', 'restaurant'), deleteZone);
+
+/**
+ * @swagger
+ * /api/zones/calculate-fee-by-distance:
+ *   post:
+ *     summary: Calculer frais de livraison par distance GPS
+ *     description: Calcule automatiquement les frais de livraison en fonction de la distance entre le restaurant et le client (formule Haversine)
+ *     tags: [Zones]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - latitude
+ *               - longitude
+ *             properties:
+ *               latitude:
+ *                 type: number
+ *                 example: 6.1319
+ *                 description: Latitude du client
+ *               longitude:
+ *                 type: number
+ *                 example: 1.2228
+ *                 description: Longitude du client
+ *               restaurantId:
+ *                 type: string
+ *                 description: ID du restaurant (optionnel, utilise CHEF T par défaut)
+ *     responses:
+ *       200:
+ *         description: Frais calculés avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     distance:
+ *                       type: number
+ *                       example: 3.25
+ *                       description: Distance en kilomètres
+ *                     deliveryFee:
+ *                       type: number
+ *                       example: 500
+ *                       description: Frais de livraison en FCFA
+ *                     googleMapsUrl:
+ *                       type: string
+ *                       example: https://www.google.com/maps?q=6.1319,1.2228
+ *                       description: Lien Google Maps pour navigation
+ *                     estimatedDeliveryTime:
+ *                       type: number
+ *                       example: 15
+ *                       description: Temps estimé en minutes
+ *                     restaurant:
+ *                       type: object
+ *                       properties:
+ *                         name:
+ *                           type: string
+ *                           example: CHEF T
+ *                         location:
+ *                           type: object
+ *                           properties:
+ *                             latitude:
+ *                               type: number
+ *                             longitude:
+ *                               type: number
+ */
+router.post('/calculate-fee-by-distance', calculateDeliveryFeeByDistance);
 
 export default router;

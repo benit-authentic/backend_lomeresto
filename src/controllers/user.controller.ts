@@ -32,7 +32,8 @@ export const getUserProfile = async (
           email: user.email,
           phone: user.phone,
           role: user.role,
-          loyaltyPoints: user.loyaltyPoints,
+          loyaltyPoints: user.loyaltyPoints,        // Points totaux à vie
+          seasonPoints: user.seasonPoints,          // Points de saison
           addresses: user.addresses,
           createdAt: user.createdAt,
         },

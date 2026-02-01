@@ -42,6 +42,20 @@ const restaurantSchema = new Schema<IRestaurant>(
       ref: 'User',
       required: [true, 'Le propriétaire est requis'],
     },
+    location: {
+      latitude: {
+        type: Number,
+        required: [true, 'La latitude est requise'],
+        min: -90,
+        max: 90,
+      },
+      longitude: {
+        type: Number,
+        required: [true, 'La longitude est requise'],
+        min: -180,
+        max: 180,
+      },
+    },
     openingHours: {
       type: Map,
       of: new Schema(

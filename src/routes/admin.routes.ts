@@ -5,6 +5,9 @@ import {
   banUser,
   unbanUser,
   generatePDF,
+  getTopClients,
+  getFullLeaderboard,
+  resetSeasonPoints,
 } from '../controllers/admin.controller.js';
 import { protect } from '../middleware/auth.js';
 import { restrictTo } from '../middleware/admin.js';
@@ -144,5 +147,96 @@ router.patch('/users/:id/unban', unbanUser);
  *         description: Commande non trouvée
  */
 router.get('/orders/:id/pdf', generatePDF);
+
+/**
+ * @swagger
+ * /api/admin/top-clients:
+ *   get:
+ *     summary: Top clients par points de saison
+ *     description: Récupère les meilleurs clients selon leurs points de la saison en cours
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: number
+ *           default: 5
+ *         description: Nombre de clients à retourner
+ *     responses:
+ *       200:
+ *         description: Top clients récupérés
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 count:
+ *                   type: number
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     topClients:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           name:
+ *                             type: string
+ *                           phone:
+ *                             type: string
+ *                           seasonPoints:
+ *                             type: number
+ *                           loyaltyPoints:
+ *                             type: number
+ */
+router.get('/top-clients', getTopClients);
+
+/**
+ * @swagger
+ * /api/admin/leaderboard:
+ *   get:
+ *     summary: Classement complet des clients
+ *     description: Récupère tous les clients classés par points de saison
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Classement complet
+ */
+router.get('/leaderboard', getFullLeaderboard);
+
+/**
+ * @swagger
+ * /api/admin/reset-season:
+ *   post:
+ *     summary: Réinitialiser les points de saison
+ *     description: Remet à zéro les points de saison de tous les clients (après récompenses)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Points réinitialisés avec succès
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     clientsUpdated:
+ *                       type: number
+ */
+router.post('/reset-season', resetSeasonPoints);
 
 export default router;
