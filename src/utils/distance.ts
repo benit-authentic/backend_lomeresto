@@ -72,12 +72,12 @@ export function generateGoogleMapsUrl(
 
 /**
  * Estime le temps de livraison en fonction de la distance
- * Vitesse moyenne: 20 km/h en ville (trafic inclus)
+ * Vitesse moyenne: 30 km/h en ville (trafic inclus)
  * @param distance - Distance en kilomètres
  * @returns Temps estimé en minutes
  */
 export function estimateDeliveryTime(distance: number): number {
-  const AVERAGE_SPEED_KMH = 20; // Vitesse moyenne en ville avec trafic
+  const AVERAGE_SPEED_KMH = 30; // Vitesse moyenne en ville avec trafic
   const PREPARATION_TIME = 5; // 5 minutes de préparation
 
   const travelTimeMinutes = (distance / AVERAGE_SPEED_KMH) * 60;

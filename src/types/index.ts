@@ -80,6 +80,7 @@ export interface IOrder extends Document {
   restaurant: Types.ObjectId;
   items: IOrderItem[];
   totalAmount: number;
+  subtotal: number;  // Virtual: totalAmount - deliveryFee
   deliveryFee: number;
   deliveryAddress: {
     gpsCoordinates: {
@@ -191,10 +192,11 @@ export interface ServerToClientEvents {
   newOrder: (order: IOrder) => void;
   orderStatusUpdate: (data: { orderId: string; status: OrderStatus }) => void;
   menuItemUpdate: (menuItem: IMenuItem) => void;
+  loyaltyPointsUpdate: (data: { loyaltyPoints: number; seasonPoints: number; pointsChange: number }) => void;
 }
 
 export interface ClientToServerEvents {
-  joinRestaurant: (restaurantId: string) => void;
+  joinRestaurant: (restaurantOwnerId: string) => void;  // ID du propriétaire (user avec role 'restaurant')
   joinCustomer: (customerId: string) => void;
 }
 

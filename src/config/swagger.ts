@@ -118,7 +118,7 @@ const swaggerDefinition = {
           totalPrice: { type: 'number', example: 5500 },
           status: {
             type: 'string',
-            enum: ['pending', 'confirmed', 'preparing', 'ready', 'delivering', 'delivered', 'cancelled'],
+            enum: ['pending', 'accepted', 'preparing', 'delivering', 'delivered', 'cancelled'],
             example: 'pending',
           },
           paymentMethod: { type: 'string', enum: ['cash', 'mobile_money'], example: 'cash' },

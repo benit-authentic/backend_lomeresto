@@ -4,6 +4,7 @@ import Restaurant from '../models/Restaurant.js';
 import type { AuthRequest } from '../types/index.js';
 import { uploadImage, deleteImage } from '../services/imageService.js';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES } from '../utils/constants.js';
+import { emitMenuItemUpdate } from '../config/socket.js';
 
 /**
  * Récupérer tous les items du menu (avec filtres)
@@ -222,7 +223,7 @@ export const toggleAvailability = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const menuItem = await MenuItem.findById(req.params.id);
+    const menuItem = await MenuItem.findById(req.params.id).populate('restaurant');
 
     if (!menuItem) {
       res.status(404).json({
@@ -234,6 +235,19 @@ export const toggleAvailability = async (
 
     menuItem.isAvailable = !menuItem.isAvailable;
     await menuItem.save();
+
+    // 🔔 Émettre la notification Socket.io de changement de disponibilité au propriétaire
+    try {
+      const restaurant = menuItem.restaurant as any;
+      emitMenuItemUpdate(restaurant.owner.toString(), {
+        menuItemId: menuItem._id.toString(),
+        name: menuItem.name,
+        isAvailable: menuItem.isAvailable,
+      });
+      console.log(`📡 Notification changement disponibilité envoyée au propriétaire (${menuItem.name}: ${menuItem.isAvailable ? 'disponible' : 'indisponible'})`);
+    } catch (error) {
+      console.error('❌ Erreur lors de l\'émission de la notification de menu:', error);
+    }
 
     res.status(200).json({
       success: true,

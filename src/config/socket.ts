@@ -19,10 +19,10 @@ export const configureSocket = (server: HTTPServer): void => {
   io.on('connection', (socket: Socket) => {
     console.log(`✅ Client connecté: ${socket.id}`);
 
-    // Rejoindre une salle restaurant (pour les admins)
-    socket.on('joinRestaurant', (restaurantId: string) => {
-      socket.join(`restaurant-${restaurantId}`);
-      console.log(`🏪 Client ${socket.id} a rejoint le restaurant ${restaurantId}`);
+    // Rejoindre une salle restaurant owner (pour les gérants de restaurant)
+    socket.on('joinRestaurant', (ownerId: string) => {
+      socket.join(`restaurant-owner-${ownerId}`);
+      console.log(`🏪 Client ${socket.id} (owner) a rejoint la salle restaurant-owner-${ownerId}`);
     });
 
     // Rejoindre une salle client (pour recevoir les mises à jour de commande)
@@ -51,11 +51,11 @@ export const getIO = (): Server<ClientToServerEvents, ServerToClientEvents> => {
 };
 
 /**
- * Émettre une nouvelle commande au restaurant
+ * Émettre une nouvelle commande au propriétaire du restaurant
  */
-export const emitNewOrder = (restaurantId: string, order: any): void => {
+export const emitNewOrder = (restaurantOwnerId: string, order: any): void => {
   const io = getIO();
-  io.to(`restaurant-${restaurantId}`).emit('newOrder', order);
+  io.to(`restaurant-owner-${restaurantOwnerId}`).emit('newOrder', order);
 };
 
 /**
@@ -74,9 +74,26 @@ export const emitOrderStatusUpdate = (
 };
 
 /**
- * Émettre une mise à jour d'item de menu (disponibilité, etc.)
+ * Émettre une mise à jour d'item de menu au propriétaire du restaurant
  */
-export const emitMenuItemUpdate = (restaurantId: string, menuItem: any): void => {
+export const emitMenuItemUpdate = (restaurantOwnerId: string, menuItem: any): void => {
   const io = getIO();
-  io.to(`restaurant-${restaurantId}`).emit('menuItemUpdate', menuItem);
+  io.to(`restaurant-owner-${restaurantOwnerId}`).emit('menuItemUpdate', menuItem);
+};
+
+/**
+ * Émettre une mise à jour des points de fidélité au client
+ */
+export const emitLoyaltyPointsUpdate = (
+  customerId: string,
+  loyaltyPoints: number,
+  seasonPoints: number,
+  pointsChange: number
+): void => {
+  const io = getIO();
+  io.to(`customer-${customerId}`).emit('loyaltyPointsUpdate', {
+    loyaltyPoints,
+    seasonPoints,
+    pointsChange,
+  });
 };

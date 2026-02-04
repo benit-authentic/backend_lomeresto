@@ -5,7 +5,7 @@ const orderSchema = new Schema<IOrder>(
   {
     orderNumber: {
       type: String,
-      required: true,
+      required: false,  // Généré automatiquement
       unique: true,
     },
     customer: {
@@ -55,11 +55,11 @@ const orderSchema = new Schema<IOrder>(
       gpsCoordinates: {
         latitude: {
           type: Number,
-          required: true,
+          required: false,  // Optionnel si zone fournie
         },
         longitude: {
           type: Number,
-          required: true,
+          required: false,  // Optionnel si zone fournie
         },
       },
       landmark: {
@@ -123,6 +123,15 @@ orderSchema.index({ orderNumber: 1 });
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ restaurant: 1, status: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+
+// Champ virtuel pour le sous-total (totalAmount - deliveryFee)
+orderSchema.virtual('subtotal').get(function () {
+  return this.totalAmount - this.deliveryFee;
+});
+
+// Inclure les virtuels dans JSON et Object
+orderSchema.set('toJSON', { virtuals: true });
+orderSchema.set('toObject', { virtuals: true });
 
 // Générer un numéro de commande unique avant la sauvegarde
 orderSchema.pre('save', async function () {

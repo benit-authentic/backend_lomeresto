@@ -8,6 +8,7 @@ import type { AuthRequest } from '../types/index.js';
 import { calculateLoyaltyPoints } from '../services/pointsService.js';
 import { validateOrderData } from '../utils/validators.js';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constants.js';
+import { emitNewOrder, emitOrderStatusUpdate, emitLoyaltyPointsUpdate } from '../config/socket.js';
 import {
   calculateDistance,
   calculateDeliveryFee as calculateFeeByDistance,
@@ -172,18 +173,52 @@ export const createOrder = async (
     const order = await Order.create(orderData);
 
     // Mettre à jour les points de l'utilisateur (total à vie + saison)
-    await User.findByIdAndUpdate(req.user!.id, {
-      $inc: {
-        loyaltyPoints: pointsEarned, // Points totaux à vie
-        seasonPoints: pointsEarned, // Points de saison
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user!.id,
+      {
+        $inc: {
+          loyaltyPoints: pointsEarned, // Points totaux à vie
+          seasonPoints: pointsEarned, // Points de saison
+        },
       },
-    });
+      { new: true }
+    );
+
+    // 🔔 Émettre la notification Socket.io de mise à jour des points
+    if (updatedUser && pointsEarned > 0) {
+      try {
+        emitLoyaltyPointsUpdate(
+          req.user!.id,
+          updatedUser.loyaltyPoints,
+          updatedUser.seasonPoints,
+          pointsEarned
+        );
+        console.log(`📡 Notification points de fidélité envoyée au client (+${pointsEarned} points)`);
+      } catch (error) {
+        console.error('❌ Erreur lors de l\'émission de la notification de points:', error);
+      }
+    }
 
     // Populer les informations
     await order.populate([
       { path: 'customer', select: 'name phone email' },
       { path: 'restaurant', select: 'name phone whatsappNumber' },
     ]);
+
+    // 🔔 Émettre la notification Socket.io au propriétaire du restaurant
+    try {
+      emitNewOrder(restaurant.owner.toString(), {
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        clientName: (order.customer as any).name,
+        items: order.items,
+        totalAmount: order.totalAmount,
+        deliveryAddress: order.deliveryAddress,
+      });
+      console.log(`📡 Notification nouvelle commande envoyée au propriétaire du restaurant (owner: ${restaurant.owner})`);
+    } catch (error) {
+      console.error('❌ Erreur lors de l\'émission de la notification Socket.io:', error);
+    }
 
     res.status(201).json({
       success: true,
@@ -336,6 +371,18 @@ export const updateOrderStatus = async (
       { path: 'restaurant', select: 'name phone whatsappNumber' },
     ]);
 
+    // 🔔 Émettre la notification Socket.io au client
+    try {
+      emitOrderStatusUpdate(
+        order.customer._id.toString(),
+        order._id.toString(),
+        order.status
+      );
+      console.log(`📡 Notification Socket.io envoyée au client ${order.customer._id} pour la commande ${order.orderNumber}`);
+    } catch (error) {
+      console.error('❌ Erreur lors de l\'émission de la notification Socket.io:', error);
+    }
+
     res.status(200).json({
       success: true,
       message: SUCCESS_MESSAGES.ORDER_UPDATED,
@@ -387,9 +434,31 @@ export const cancelOrder = async (
 
     // Retirer les points de fidélité si nécessaire
     if (order.pointsEarned > 0) {
-      await User.findByIdAndUpdate(order.customer, {
-        $inc: { loyaltyPoints: -order.pointsEarned },
-      });
+      const updatedUser = await User.findByIdAndUpdate(
+        order.customer,
+        {
+          $inc: {
+            loyaltyPoints: -order.pointsEarned,
+            seasonPoints: -order.pointsEarned,
+          },
+        },
+        { new: true }
+      );
+
+      // 🔔 Émettre la notification Socket.io de retrait des points
+      if (updatedUser) {
+        try {
+          emitLoyaltyPointsUpdate(
+            order.customer.toString(),
+            updatedUser.loyaltyPoints,
+            updatedUser.seasonPoints,
+            -order.pointsEarned
+          );
+          console.log(`📡 Notification retrait points envoyée au client (-${order.pointsEarned} points)`);
+        } catch (error) {
+          console.error('❌ Erreur lors de l\'émission de la notification de retrait de points:', error);
+        }
+      }
     }
 
     res.status(200).json({
