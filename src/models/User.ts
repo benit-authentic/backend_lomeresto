@@ -32,7 +32,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ['client', 'admin', 'restaurant'],
+      enum: ['client', 'admin', 'restaurant', 'delivery-driver'],
       default: 'client',
     },
     loyaltyPoints: {

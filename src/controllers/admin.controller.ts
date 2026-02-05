@@ -5,6 +5,7 @@ import MenuItem from '../models/MenuItem.js';
 import type { AuthRequest } from '../types/index.js';
 import { generateOrderPDF } from '../services/pdfService.js';
 import { ORDER_STATUS, ERROR_MESSAGES } from '../utils/constants.js';
+import { normalizeTogoPhone } from '../utils/validators.js';
 
 /**
  * Statistiques du dashboard
@@ -312,4 +313,203 @@ export const resetSeasonPoints = async (
     next(error);
   }
 };
+
+/**
+ * Créer un compte livreur (Admin ou Restaurant owner)
+ */
+export const createDeliveryDriver = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { name, phone, password } = req.body;
+
+    // Validation
+    if (!name || !phone || !password) {
+      res.status(400).json({
+        success: false,
+        message: 'Nom, téléphone et mot de passe sont requis',
+      });
+      return;
+    }
+
+    // Normaliser le téléphone (format Togo)
+    const normalizedPhone = normalizeTogoPhone(phone);
+
+    // Vérifier si le téléphone existe déjà
+    const existingUser = await User.findOne({ phone: normalizedPhone });
+    if (existingUser) {
+      res.status(400).json({
+        success: false,
+        message: 'Ce numéro de téléphone est déjà utilisé',
+      });
+      return;
+    }
+
+    // Créer le livreur
+    const deliveryDriver = await User.create({
+      name,
+      phone: normalizedPhone,
+      password,
+      role: 'delivery-driver',
+      isActive: true,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Livreur créé avec succès',
+      data: {
+        deliveryDriver: {
+          _id: deliveryDriver._id,
+          name: deliveryDriver.name,
+          phone: deliveryDriver.phone,
+          role: deliveryDriver.role,
+          isActive: deliveryDriver.isActive,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer tous les livreurs
+ */
+export const getAllDeliveryDrivers = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const deliveryDrivers = await User.find({ role: 'delivery-driver' })
+      .select('name phone isActive createdAt')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: deliveryDrivers.length,
+      data: { deliveryDrivers },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Modifier un livreur
+ */
+export const updateDeliveryDriver = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { name, phone, password } = req.body;
+
+    // Vérifier que le livreur existe
+    const deliveryDriver = await User.findOne({
+      _id: id,
+      role: 'delivery-driver',
+    });
+
+    if (!deliveryDriver) {
+      res.status(404).json({
+        success: false,
+        message: 'Livreur non trouvé',
+      });
+      return;
+    }
+
+    // Si le téléphone change, normaliser et vérifier qu'il n'est pas déjà utilisé
+    if (phone && phone !== deliveryDriver.phone) {
+      const normalizedPhone = normalizeTogoPhone(phone);
+      const existingUser = await User.findOne({ phone: normalizedPhone });
+      if (existingUser) {
+        res.status(400).json({
+          success: false,
+          message: 'Ce numéro de téléphone est déjà utilisé',
+        });
+        return;
+      }
+      deliveryDriver.phone = normalizedPhone;
+    }
+
+    // Mettre à jour les autres champs
+    if (name) deliveryDriver.name = name;
+    if (password) deliveryDriver.password = password; // Le hook pre-save va hasher
+
+    await deliveryDriver.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Livreur modifié avec succès',
+      data: {
+        deliveryDriver: {
+          _id: deliveryDriver._id,
+          name: deliveryDriver.name,
+          phone: deliveryDriver.phone,
+          role: deliveryDriver.role,
+          isActive: deliveryDriver.isActive,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Supprimer un livreur
+ */
+export const deleteDeliveryDriver = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    // Vérifier que le livreur existe
+    const deliveryDriver = await User.findOne({
+      _id: id,
+      role: 'delivery-driver',
+    });
+
+    if (!deliveryDriver) {
+      res.status(404).json({
+        success: false,
+        message: 'Livreur non trouvé',
+      });
+      return;
+    }
+
+    // Vérifier si le livreur a des livraisons en cours
+    const activeDeliveries = await Order.countDocuments({
+      assignedDriver: id,
+      status: { $in: [ORDER_STATUS.PREPARING, ORDER_STATUS.DELIVERING] },
+    });
+
+    if (activeDeliveries > 0) {
+      res.status(400).json({
+        success: false,
+        message: `Impossible de supprimer ce livreur : ${activeDeliveries} livraison(s) en cours`,
+      });
+      return;
+    }
+
+    // Supprimer le livreur
+    await User.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Livreur supprimé avec succès',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 

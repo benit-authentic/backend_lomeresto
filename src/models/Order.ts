@@ -105,6 +105,21 @@ const orderSchema = new Schema<IOrder>(
       type: String,
       trim: true,
     },
+    assignedDriver: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    driverLocation: {
+      latitude: {
+        type: Number,
+      },
+      longitude: {
+        type: Number,
+      },
+      lastUpdated: {
+        type: Date,
+      },
+    },
     acceptedAt: Date,
     deliveredAt: Date,
     cancelledAt: Date,

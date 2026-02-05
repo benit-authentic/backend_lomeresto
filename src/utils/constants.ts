@@ -7,6 +7,7 @@ export const USER_ROLES = {
   CLIENT: 'client',
   ADMIN: 'admin',
   RESTAURANT: 'restaurant',
+  DELIVERY_DRIVER: 'delivery-driver',
 } as const;
 
 // Statuts de commande

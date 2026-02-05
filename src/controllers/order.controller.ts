@@ -8,7 +8,7 @@ import type { AuthRequest } from '../types/index.js';
 import { calculateLoyaltyPoints } from '../services/pointsService.js';
 import { validateOrderData } from '../utils/validators.js';
 import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constants.js';
-import { emitNewOrder, emitOrderStatusUpdate, emitLoyaltyPointsUpdate } from '../config/socket.js';
+import { emitNewOrder, emitOrderStatusUpdate, emitLoyaltyPointsUpdate, emitNewOrderReady } from '../config/socket.js';
 import {
   calculateDistance,
   calculateDeliveryFee as calculateFeeByDistance,
@@ -381,6 +381,24 @@ export const updateOrderStatus = async (
       console.log(`📡 Notification Socket.io envoyée au client ${order.customer._id} pour la commande ${order.orderNumber}`);
     } catch (error) {
       console.error('❌ Erreur lors de l\'émission de la notification Socket.io:', error);
+    }
+
+    // 🔔 Si commande passe en "preparing", notifier TOUS les livreurs
+    if (status === ORDER_STATUS.PREPARING && !order.assignedDriver) {
+      try {
+        emitNewOrderReady({
+          orderId: order._id.toString(),
+          orderNumber: order.orderNumber,
+          clientName: (order.customer as any).name,
+          deliveryAddress: order.deliveryAddress,
+          totalAmount: order.totalAmount,
+          distance: order.distance,
+          estimatedDeliveryTime: order.estimatedDeliveryTime,
+        });
+        console.log(`📡 Notification newOrderReady envoyée à TOUS les livreurs pour #${order.orderNumber}`);
+      } catch (error) {
+        console.error('❌ Erreur lors de l\'envoi de la notification aux livreurs:', error);
+      }
     }
 
     res.status(200).json({

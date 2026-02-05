@@ -31,6 +31,13 @@ export const configureSocket = (server: HTTPServer): void => {
       console.log(`👤 Client ${socket.id} a rejoint la salle client ${customerId}`);
     });
 
+    // Rejoindre la salle des livreurs (pour recevoir les nouvelles commandes prêtes)
+    socket.on('joinDeliveryDriver', (driverId: string) => {
+      socket.join('delivery-drivers'); // Salle globale pour tous les livreurs
+      socket.join(`driver-${driverId}`); // Salle individuelle du livreur
+      console.log(`🚚 Livreur ${socket.id} a rejoint les salles de livraison`);
+    });
+
     // Déconnexion
     socket.on('disconnect', () => {
       console.log(`❌ Client déconnecté: ${socket.id}`);
@@ -96,4 +103,31 @@ export const emitLoyaltyPointsUpdate = (
     seasonPoints,
     pointsChange,
   });
+};
+
+/**
+ * Émettre une nouvelle commande prête à TOUS les livreurs
+ */
+export const emitNewOrderReady = (order: any): void => {
+  const io = getIO();
+  io.to('delivery-drivers').emit('newOrderReady', order);
+};
+
+/**
+ * Émettre une notification qu'une commande a été prise par un livreur (vers le restaurant owner)
+ */
+export const emitOrderTaken = (restaurantOwnerId: string, order: any): void => {
+  const io = getIO();
+  io.to(`restaurant-owner-${restaurantOwnerId}`).emit('orderTaken', order);
+};
+
+/**
+ * Émettre la position GPS du livreur au client
+ */
+export const emitDriverLocationUpdate = (
+  customerId: string,
+  location: { latitude: number; longitude: number; lastUpdated: Date }
+): void => {
+  const io = getIO();
+  io.to(`customer-${customerId}`).emit('driverLocationUpdate', location);
 };

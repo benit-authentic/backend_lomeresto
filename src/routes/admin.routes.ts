@@ -8,6 +8,10 @@ import {
   getTopClients,
   getFullLeaderboard,
   resetSeasonPoints,
+  createDeliveryDriver,
+  getAllDeliveryDrivers,
+  updateDeliveryDriver,
+  deleteDeliveryDriver,
 } from '../controllers/admin.controller.js';
 import { protect } from '../middleware/auth.js';
 import { restrictTo } from '../middleware/admin.js';
@@ -238,5 +242,103 @@ router.get('/leaderboard', getFullLeaderboard);
  *                       type: number
  */
 router.post('/reset-season', resetSeasonPoints);
+
+/**
+ * @swagger
+ * /api/admin/delivery-drivers:
+ *   post:
+ *     summary: Créer un compte livreur
+ *     description: Accessible par admin et restaurant owner
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - phone
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Livreur créé
+ *   get:
+ *     summary: Récupérer tous les livreurs
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Liste des livreurs
+ */
+router
+  .route('/delivery-drivers')
+  .post(createDeliveryDriver)
+  .get(getAllDeliveryDrivers);
+
+/**
+ * @swagger
+ * /api/admin/delivery-drivers/{id}:
+ *   patch:
+ *     summary: Modifier un livreur
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Livreur modifié
+ *       404:
+ *         description: Livreur non trouvé
+ *   delete:
+ *     summary: Supprimer un livreur
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Livreur supprimé
+ *       400:
+ *         description: Livreur a des livraisons en cours
+ *       404:
+ *         description: Livreur non trouvé
+ */
+router
+  .route('/delivery-drivers/:id')
+  .patch(updateDeliveryDriver)
+  .delete(deleteDeliveryDriver);
 
 export default router;

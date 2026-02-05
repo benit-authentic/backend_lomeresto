@@ -22,7 +22,7 @@ export interface IUser extends Document {
   email: string;
   phone: string;
   password: string;
-  role: 'client' | 'admin' | 'restaurant';
+  role: 'client' | 'admin' | 'restaurant' | 'delivery-driver';
   loyaltyPoints: number;      // Points totaux à vie (jamais réinitialisés)
   seasonPoints: number;       // Points de la saison actuelle (réinitialisables)
   isActive: boolean;
@@ -97,6 +97,12 @@ export interface IOrder extends Document {
   pointsEarned: number;
   paymentMethod: 'cash' | 'mobile_money';
   notes?: string;
+  assignedDriver?: Types.ObjectId;  // Livreur assigné à la commande
+  driverLocation?: {  // Position GPS du livreur pendant la livraison
+    latitude: number;
+    longitude: number;
+    lastUpdated: Date;
+  };
   acceptedAt?: Date;
   deliveredAt?: Date;
   cancelledAt?: Date;
@@ -158,7 +164,7 @@ export interface IZone extends Document {
 export interface AuthRequest extends Request {
   user?: {
     id: string;
-    role: 'client' | 'admin' | 'restaurant';
+    role: 'client' | 'admin' | 'restaurant' | 'delivery-driver';
     email: string;
   };
 }
@@ -169,7 +175,7 @@ export interface AuthRequest extends Request {
 
 export interface JWTPayload {
   id: string;
-  role: 'client' | 'admin' | 'restaurant';
+  role: 'client' | 'admin' | 'restaurant' | 'delivery-driver';
   email: string;
 }
 
@@ -193,11 +199,15 @@ export interface ServerToClientEvents {
   orderStatusUpdate: (data: { orderId: string; status: OrderStatus }) => void;
   menuItemUpdate: (menuItem: IMenuItem) => void;
   loyaltyPointsUpdate: (data: { loyaltyPoints: number; seasonPoints: number; pointsChange: number }) => void;
+  newOrderReady: (order: IOrder) => void;  // Nouvelle commande prête pour les livreurs
+  orderTaken: (order: IOrder) => void;  // Commande prise par un livreur (notif au restaurant)
+  driverLocationUpdate: (location: { latitude: number; longitude: number; lastUpdated: Date }) => void;  // Position GPS du livreur
 }
 
 export interface ClientToServerEvents {
   joinRestaurant: (restaurantOwnerId: string) => void;  // ID du propriétaire (user avec role 'restaurant')
   joinCustomer: (customerId: string) => void;
+  joinDeliveryDriver: (driverId: string) => void;  // Livreur rejoint les salles de livraison
 }
 
 // ============================================
