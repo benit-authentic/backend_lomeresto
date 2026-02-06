@@ -2,6 +2,7 @@ import express from 'express';
 import {
   getDashboardStats,
   getAllUsers,
+  getAllClients,
   banUser,
   unbanUser,
   generatePDF,
@@ -76,6 +77,62 @@ router.get('/dashboard/stats', getDashboardStats);
  *                         $ref: '#/components/schemas/User'
  */
 router.get('/users', getAllUsers);
+
+/**
+ * @swagger
+ * /api/admin/clients:
+ *   get:
+ *     summary: Récupérer uniquement les clients
+ *     description: Liste de tous les utilisateurs avec le rôle 'client'
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: isBanned
+ *         schema:
+ *           type: boolean
+ *         description: Filtrer par statut de bannissement
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Rechercher par nom, email ou téléphone
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [createdAt, name, loyaltyPoints, seasonPoints]
+ *           default: createdAt
+ *         description: Champ de tri
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Ordre de tri
+ *     responses:
+ *       200:
+ *         description: Liste des clients
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 count:
+ *                   type: number
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     clients:
+ *                       type: array
+ *                       items:
+ *                         $ref: '#/components/schemas/User'
+ */
+router.get('/clients', getAllClients);
 
 /**
  * @swagger

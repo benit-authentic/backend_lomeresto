@@ -126,6 +126,47 @@ export const getAllUsers = async (
 };
 
 /**
+ * Récupérer uniquement les clients
+ */
+export const getAllClients = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { isBanned, search, sortBy = 'createdAt', order = 'desc' } = req.query;
+
+    const filter: any = { role: 'client' };
+
+    if (isBanned !== undefined) filter.isBanned = isBanned === 'true';
+
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+        { phone: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    // Options de tri
+    const sortOptions: any = {};
+    sortOptions[sortBy as string] = order === 'asc' ? 1 : -1;
+
+    const clients = await User.find(filter)
+      .select('-password')
+      .sort(sortOptions);
+
+    res.status(200).json({
+      success: true,
+      count: clients.length,
+      data: { clients },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Bannir un utilisateur
  */
 export const banUser = async (
