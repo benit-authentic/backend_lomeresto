@@ -64,7 +64,7 @@ export interface IMenuItem extends Document {
 // ORDER TYPES
 // ============================================
 
-export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'delivering' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'ready' | 'delivering' | 'delivered' | 'cancelled';
 
 export interface IOrderItem {
   menuItem: Types.ObjectId;
@@ -104,6 +104,7 @@ export interface IOrder extends Document {
     lastUpdated: Date;
   };
   acceptedAt?: Date;
+  readyAt?: Date;
   deliveredAt?: Date;
   cancelledAt?: Date;
   cancelReason?: string;

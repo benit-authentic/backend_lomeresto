@@ -16,7 +16,7 @@ export const getAvailableOrders = async (
 ): Promise<void> => {
   try {
     const orders = await Order.find({
-      status: ORDER_STATUS.PREPARING,
+      status: ORDER_STATUS.READY,
       assignedDriver: { $exists: false }, // Non assignées
     })
       .populate('customer', 'name phone')
@@ -55,11 +55,11 @@ export const takeOrder = async (
       return;
     }
 
-    // Vérifier que la commande est bien en préparation
-    if (order.status !== ORDER_STATUS.PREPARING) {
+    // Vérifier que la commande est bien prête
+    if (order.status !== ORDER_STATUS.READY) {
       res.status(400).json({
         success: false,
-        message: 'Cette commande n\'est pas disponible pour livraison',
+        message: 'Cette commande n\'est pas encore prête pour livraison',
       });
       return;
     }
@@ -174,10 +174,10 @@ export const startDelivery = async (
     }
 
     // Vérifier le statut
-    if (order.status !== ORDER_STATUS.PREPARING) {
+    if (order.status !== ORDER_STATUS.READY) {
       res.status(400).json({
         success: false,
-        message: 'Cette commande n\'est pas prête à être livrée',
+        message: 'Cette commande n\'est pas encore prête à être livrée',
       });
       return;
     }

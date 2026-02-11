@@ -15,6 +15,7 @@ export const ORDER_STATUS = {
   PENDING: 'pending',
   ACCEPTED: 'accepted',
   PREPARING: 'preparing',
+  READY: 'ready',
   DELIVERING: 'delivering',
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',

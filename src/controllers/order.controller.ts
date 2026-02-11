@@ -359,6 +359,8 @@ export const updateOrderStatus = async (
 
     if (status === ORDER_STATUS.ACCEPTED) {
       order.acceptedAt = new Date();
+    } else if (status === ORDER_STATUS.READY) {
+      order.readyAt = new Date();
     } else if (status === ORDER_STATUS.DELIVERED) {
       order.deliveredAt = new Date();
     }
@@ -383,8 +385,8 @@ export const updateOrderStatus = async (
       console.error('❌ Erreur lors de l\'émission de la notification Socket.io:', error);
     }
 
-    // 🔔 Si commande passe en "preparing", notifier TOUS les livreurs
-    if (status === ORDER_STATUS.PREPARING && !order.assignedDriver) {
+    // 🔔 Si commande passe en "ready" (prête), notifier TOUS les livreurs
+    if (status === ORDER_STATUS.READY && !order.assignedDriver) {
       try {
         emitNewOrderReady({
           orderId: order._id.toString(),
