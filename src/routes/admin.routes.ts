@@ -214,7 +214,7 @@ router.get('/orders/:id/pdf', generatePDF);
  * /api/admin/top-clients:
  *   get:
  *     summary: Top clients par points de saison
- *     description: Récupère les meilleurs clients selon leurs points de la saison en cours
+ *     description: Récupère les meilleurs clients selon leurs points de la saison en cours avec leurs stats de commandes
  *     tags: [Admin]
  *     security:
  *       - bearerAuth: []
@@ -249,10 +249,18 @@ router.get('/orders/:id/pdf', generatePDF);
  *                             type: string
  *                           phone:
  *                             type: string
+ *                           email:
+ *                             type: string
  *                           seasonPoints:
  *                             type: number
  *                           loyaltyPoints:
  *                             type: number
+ *                           totalOrders:
+ *                             type: number
+ *                             description: Nombre total de commandes livrées
+ *                           totalSpent:
+ *                             type: number
+ *                             description: Montant total dépensé (FCFA)
  */
 router.get('/top-clients', getTopClients);
 

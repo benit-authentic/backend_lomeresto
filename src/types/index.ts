@@ -209,6 +209,8 @@ export interface ClientToServerEvents {
   joinRestaurant: (restaurantOwnerId: string) => void;  // ID du propriétaire (user avec role 'restaurant')
   joinCustomer: (customerId: string) => void;
   joinDeliveryDriver: (driverId: string) => void;  // Livreur rejoint les salles de livraison
+  joinMenuUpdates: () => void;  // Client s'abonne aux updates du menu (tous restaurants)
+  leaveMenuUpdates: () => void;  // Client se désabonne des updates du menu
 }
 
 // ============================================

@@ -175,7 +175,8 @@ export const banUser = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { reason } = req.body;
+    // Le reason est optionnel
+    const reason = req.body?.reason || 'Aucune raison fournie';
 
     const user = await User.findById(req.params.id);
 
@@ -282,6 +283,7 @@ export const generatePDF = async (
 
 /**
  * Récupérer le top des clients par points de saison
+ * Inclut les stats de commandes (nombre + montant total dépensé)
  */
 export const getTopClients = async (
   req: AuthRequest,
@@ -291,10 +293,70 @@ export const getTopClients = async (
   try {
     const limit = parseInt(req.query.limit as string) || 5;
 
-    const topClients = await User.find({ role: 'client' })
-      .select('name phone email seasonPoints loyaltyPoints')
-      .sort({ seasonPoints: -1 })
-      .limit(limit);
+    // Agrégation pour calculer les stats de commandes par client
+    const topClients = await User.aggregate([
+      // 1. Filtrer uniquement les clients
+      { $match: { role: 'client' } },
+      
+      // 2. Joindre avec les commandes
+      {
+        $lookup: {
+          from: 'orders',
+          localField: '_id',
+          foreignField: 'customer',
+          as: 'orders',
+        },
+      },
+      
+      // 3. Calculer les stats des commandes livrées
+      {
+        $addFields: {
+          totalOrders: {
+            $size: {
+              $filter: {
+                input: '$orders',
+                as: 'order',
+                cond: { $eq: ['$$order.status', ORDER_STATUS.DELIVERED] },
+              },
+            },
+          },
+          totalSpent: {
+            $sum: {
+              $map: {
+                input: {
+                  $filter: {
+                    input: '$orders',
+                    as: 'order',
+                    cond: { $eq: ['$$order.status', ORDER_STATUS.DELIVERED] },
+                  },
+                },
+                as: 'order',
+                in: '$$order.totalAmount',
+              },
+            },
+          },
+        },
+      },
+      
+      // 4. Sélectionner les champs à retourner
+      {
+        $project: {
+          name: 1,
+          phone: 1,
+          email: 1,
+          seasonPoints: 1,
+          loyaltyPoints: 1,
+          totalOrders: 1,
+          totalSpent: 1,
+        },
+      },
+      
+      // 5. Trier par points de saison
+      { $sort: { seasonPoints: -1 } },
+      
+      // 6. Limiter les résultats
+      { $limit: limit },
+    ]);
 
     res.status(200).json({
       success: true,

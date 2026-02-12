@@ -38,6 +38,18 @@ export const configureSocket = (server: HTTPServer): void => {
       console.log(`🚚 Livreur ${socket.id} a rejoint les salles de livraison`);
     });
 
+    // S'abonner aux mises à jour du menu (salle globale pour tous les clients)
+    socket.on('joinMenuUpdates', () => {
+      socket.join('menu-updates');
+      console.log(`📋 Client ${socket.id} s'abonne aux updates du menu`);
+    });
+
+    // Se désabonner des mises à jour du menu
+    socket.on('leaveMenuUpdates', () => {
+      socket.leave('menu-updates');
+      console.log(`📋 Client ${socket.id} se désabonne des updates du menu`);
+    });
+
     // Déconnexion
     socket.on('disconnect', () => {
       console.log(`❌ Client déconnecté: ${socket.id}`);
@@ -81,11 +93,16 @@ export const emitOrderStatusUpdate = (
 };
 
 /**
- * Émettre une mise à jour d'item de menu au propriétaire du restaurant
+ * Émettre une mise à jour d'item de menu
+ * - Au propriétaire du restaurant (notification admin)
+ * - À tous les clients abonnés aux updates menu (salle globale)
  */
 export const emitMenuItemUpdate = (restaurantOwnerId: string, menuItem: any): void => {
   const io = getIO();
+  // Notifier le propriétaire du restaurant
   io.to(`restaurant-owner-${restaurantOwnerId}`).emit('menuItemUpdate', menuItem);
+  // Notifier tous les clients abonnés (broadcast global)
+  io.to('menu-updates').emit('menuItemUpdate', menuItem);
 };
 
 /**

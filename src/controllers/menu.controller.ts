@@ -236,15 +236,19 @@ export const toggleAvailability = async (
     menuItem.isAvailable = !menuItem.isAvailable;
     await menuItem.save();
 
-    // 🔔 Émettre la notification Socket.io de changement de disponibilité au propriétaire
+    // 🔔 Émettre la notification Socket.io de changement de disponibilité
+    // Envoie vers: propriétaire du restaurant + tous les clients abonnés
     try {
       const restaurant = menuItem.restaurant as any;
-      emitMenuItemUpdate(restaurant.owner.toString(), {
-        menuItemId: menuItem._id.toString(),
-        name: menuItem.name,
-        isAvailable: menuItem.isAvailable,
-      });
-      console.log(`📡 Notification changement disponibilité envoyée au propriétaire (${menuItem.name}: ${menuItem.isAvailable ? 'disponible' : 'indisponible'})`);
+      emitMenuItemUpdate(
+        restaurant.owner.toString(),
+        {
+          menuItemId: menuItem._id.toString(),
+          name: menuItem.name,
+          isAvailable: menuItem.isAvailable,
+        }
+      );
+      console.log(`📡 Notification changement disponibilité envoyée (${menuItem.name}: ${menuItem.isAvailable ? 'disponible' : 'indisponible'})`);
     } catch (error) {
       console.error('❌ Erreur lors de l\'émission de la notification de menu:', error);
     }
