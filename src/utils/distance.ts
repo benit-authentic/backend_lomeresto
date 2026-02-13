@@ -58,16 +58,18 @@ export function calculateDeliveryFee(distance: number): number {
 }
 
 /**
- * Génère un lien Google Maps pour ouvrir la navigation
+ * Génère un lien Google Maps pour ouvrir la navigation directement
+ * Utilise l'API Directions pour ouvrir l'itinéraire depuis la position actuelle
  * @param latitude - Latitude de destination
  * @param longitude - Longitude de destination
- * @returns URL Google Maps
+ * @returns URL Google Maps avec navigation
  */
 export function generateGoogleMapsUrl(
   latitude: number,
   longitude: number
 ): string {
-  return `https://www.google.com/maps?q=${latitude},${longitude}`;
+  // Format pour ouvrir la navigation depuis la position actuelle du livreur
+  return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=driving`;
 }
 
 /**
