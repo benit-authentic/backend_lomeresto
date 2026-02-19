@@ -211,7 +211,7 @@ router.get(
  *             properties:
  *               status:
  *                 type: string
- *                 enum: [pending, confirmed, preparing, delivering, delivered, cancelled]
+ *                 enum: [pending, accepted, ready, delivering, delivered, cancelled]
  *     responses:
  *       200:
  *         description: Statut mis à jour

@@ -87,7 +87,7 @@ const orderSchema = new Schema<IOrder>(
     },
     status: {
       type: String,
-      enum: ['pending', 'accepted', 'preparing', 'ready', 'delivering', 'delivered', 'cancelled'],
+      enum: ['pending', 'accepted', 'ready', 'delivering', 'delivered', 'cancelled'],
       default: 'pending',
     },
     pointsEarned: {

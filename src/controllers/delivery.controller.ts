@@ -6,7 +6,7 @@ import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constan
 import { emitOrderTaken, emitDriverLocationUpdate, emitOrderStatusUpdate } from '../config/socket.js';
 
 /**
- * Récupérer les commandes disponibles pour livraison (non assignées, status = preparing)
+ * Récupérer les commandes disponibles pour livraison (non assignées, status = ready)
  * Triées par ancienneté (FIFO - First In First Out)
  */
 export const getAvailableOrders = async (
@@ -144,7 +144,7 @@ export const getMyDeliveries = async (
 };
 
 /**
- * Commencer la livraison (preparing → delivering)
+ * Commencer la livraison (ready → delivering)
  */
 export const startDelivery = async (
   req: AuthRequest,

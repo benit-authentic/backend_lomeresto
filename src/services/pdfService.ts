@@ -187,7 +187,7 @@ const getStatusLabel = (status: string): string => {
   const labels: { [key: string]: string } = {
     pending: 'En attente',
     accepted: 'Acceptée',
-    preparing: 'En préparation',
+    ready: 'Prête',
     delivering: 'En livraison',
     delivered: 'Livrée',
     cancelled: 'Annulée',

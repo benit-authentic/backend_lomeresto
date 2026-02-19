@@ -25,7 +25,7 @@ const router = Router();
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Liste des commandes disponibles (non assignées, status preparing)
+ *         description: Liste des commandes disponibles (non assignées, status ready)
  *       401:
  *         description: Non authentifié
  */
@@ -44,7 +44,7 @@ router.get('/available-orders', protect, getAvailableOrders);
  *         name: status
  *         schema:
  *           type: string
- *           enum: [preparing, delivering, delivered]
+ *           enum: [ready, delivering, delivered]
  *         description: Filtrer par statut
  *     responses:
  *       200:
@@ -78,7 +78,7 @@ router.post('/take-order/:id', protect, takeOrder);
  * @swagger
  * /delivery/start/{id}:
  *   patch:
- *     summary: Commencer la livraison (preparing → delivering)
+ *     summary: Commencer la livraison (ready → delivering)
  *     tags: [Delivery]
  *     security:
  *       - bearerAuth: []

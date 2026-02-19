@@ -592,7 +592,7 @@ export const deleteDeliveryDriver = async (
     // Vérifier si le livreur a des livraisons en cours
     const activeDeliveries = await Order.countDocuments({
       assignedDriver: id,
-      status: { $in: [ORDER_STATUS.PREPARING, ORDER_STATUS.DELIVERING] },
+      status: { $in: [ORDER_STATUS.READY, ORDER_STATUS.DELIVERING] },
     });
 
     if (activeDeliveries > 0) {

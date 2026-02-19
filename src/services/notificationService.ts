@@ -34,7 +34,7 @@ const getStatusMessage = (status: string): string => {
   const messages: { [key: string]: string } = {
     pending: 'reçue et en attente de traitement',
     accepted: 'acceptée',
-    preparing: 'en cours de préparation',
+    ready: 'prête pour livraison',
     delivering: 'en cours de livraison',
     delivered: 'livrée avec succès',
     cancelled: 'annulée',
