@@ -13,9 +13,12 @@ import {
   getAllDeliveryDrivers,
   updateDeliveryDriver,
   deleteDeliveryDriver,
+  resetUserPassword,
+  createRestaurantAccount,
+  updateRestaurantAccount,
 } from '../controllers/admin.controller.js';
 import { protect } from '../middleware/auth.js';
-import { restrictTo } from '../middleware/admin.js';
+import { restrictTo, adminOnly } from '../middleware/admin.js';
 
 const router = express.Router();
 
@@ -405,5 +408,106 @@ router
   .route('/delivery-drivers/:id')
   .patch(updateDeliveryDriver)
   .delete(deleteDeliveryDriver);
+
+/**
+ * @swagger
+ * /api/admin/reset-password:
+ *   post:
+ *     summary: Réinitialiser le mot de passe d'un utilisateur
+ *     description: Admin only - réinitialise le mot de passe d'un utilisateur
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *               - newPassword
+ *             properties:
+ *               userId:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Mot de passe réinitialisé
+ *       403:
+ *         description: Admin only
+ *       404:
+ *         description: Utilisateur non trouvé
+ */
+router.post('/reset-password', adminOnly, resetUserPassword);
+
+/**
+ * @swagger
+ * /api/admin/restaurant:
+ *   post:
+ *     summary: Créer un compte restaurant
+ *     description: Admin only - crée un nouveau compte restaurant
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - phone
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Compte restaurant créé
+ *       400:
+ *         description: Données invalides ou restaurant existe déjà
+ *       403:
+ *         description: Admin only
+ *   patch:
+ *     summary: Modifier le compte restaurant
+ *     description: Admin only - modifie le compte restaurant
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Compte restaurant modifié
+ *       403:
+ *         description: Admin only
+ *       404:
+ *         description: Restaurant non trouvé
+ */
+router
+  .route('/restaurant')
+  .post(adminOnly, createRestaurantAccount)
+  .patch(adminOnly, updateRestaurantAccount);
 
 export default router;

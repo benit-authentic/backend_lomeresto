@@ -430,21 +430,22 @@ const seedData = async () => {
     console.log('\n📋 Comptes de test:');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
     console.log('👨‍💼 Admin:');
-    console.log('   Email: admin@lomefood.com');
+    console.log('   Nom: Admin CHEF T');
+    console.log('   Email: admin@cheft.tg');
     console.log('   Téléphone: +22890000001');
     console.log('   Password: admin123');
     console.log('\n🏪 Restaurant:');
-    console.log('   Email: resto@lomefood.com');
-    console.log('   Téléphone: +22890000002');
-    console.log('   Password: resto123');
-    console.log('\n👤 Client (avec email):');
-    console.log('   Email: client@test.com');
-    console.log('   Téléphone: +22890123456');
-    console.log('   Password: client123');
-    console.log('\n👤 Client (téléphone uniquement):');
-    console.log('   Nom: Kofi Mensah');
-    console.log('   Téléphone: +22890234567 ou 90234567');
-    console.log('   Password: kofi123');
+    console.log('   Nom: Chef Thibault');
+    console.log('   Email: chef@cheft.tg');
+    console.log('   Téléphone: +22890111111');
+    console.log('   Password: chef123');
+    console.log('\n👤 Clients créés:');
+    clients.forEach((client, i) => {
+      console.log(`   ${i + 1}. ${client.name}`);
+      console.log(`      Téléphone: ${client.phone}`);
+      console.log(`      Email: ${client.email || 'N/A'}`);
+      console.log(`      Password: client123`);
+    });
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
     process.exit(0);

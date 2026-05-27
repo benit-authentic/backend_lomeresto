@@ -20,6 +20,7 @@ import userRoutes from './routes/user.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import zoneRoutes from './routes/zone.routes.js';
 import deliveryRoutes from './routes/delivery.routes.js';
+import restaurantRoutes from './routes/restaurant.routes.js';
 
 // Charger les variables d'environnement
 dotenv.config();
@@ -63,6 +64,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/zones', zoneRoutes);
 app.use('/api/delivery', deliveryRoutes);
+app.use('/api/restaurant', restaurantRoutes);
 
 // Middleware pour les routes non trouvées
 app.use(notFound);

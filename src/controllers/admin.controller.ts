@@ -1,4 +1,4 @@
-import type { Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction } from 'express';
 import User from '../models/User.js';
 import Order from '../models/Order.js';
 import MenuItem from '../models/MenuItem.js';
@@ -527,17 +527,22 @@ export const updateDeliveryDriver = async (
     }
 
     // Si le téléphone change, normaliser et vérifier qu'il n'est pas déjà utilisé
-    if (phone && phone !== deliveryDriver.phone) {
+    if (phone) {
       const normalizedPhone = normalizeTogoPhone(phone);
-      const existingUser = await User.findOne({ phone: normalizedPhone });
-      if (existingUser) {
-        res.status(400).json({
-          success: false,
-          message: 'Ce numéro de téléphone est déjà utilisé',
-        });
-        return;
+
+      if (normalizedPhone !== deliveryDriver.phone) {
+        const existingUser = await User.findOne({ phone: normalizedPhone } as any);
+
+        if (existingUser && existingUser._id.toString() !== deliveryDriver._id.toString()) {
+          res.status(400).json({
+            success: false,
+            message: 'Ce numéro de téléphone est déjà utilisé',
+          });
+          return;
+        }
+
+        deliveryDriver.phone = normalizedPhone;
       }
-      deliveryDriver.phone = normalizedPhone;
     }
 
     // Mettre à jour les autres champs
@@ -609,6 +614,291 @@ export const deleteDeliveryDriver = async (
     res.status(200).json({
       success: true,
       message: 'Livreur supprimé avec succès',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Réinitialiser le mot de passe d'un utilisateur (Admin only)
+ */
+export const resetUserPassword = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { userId, newPassword } = req.body;
+
+    // Validation
+    if (!userId || !newPassword) {
+      res.status(400).json({
+        success: false,
+        message: 'ID utilisateur et nouveau mot de passe requis',
+      });
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      res.status(400).json({
+        success: false,
+        message: 'Le mot de passe doit contenir au moins 6 caractères',
+      });
+      return;
+    }
+
+    // Vérifier que c'est un admin qui le fait
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Seul un administrateur peut réinitialiser les mots de passe',
+      });
+      return;
+    }
+
+    // Récupérer l'utilisateur
+    const user = await User.findById(userId);
+
+    if (!user) {
+      res.status(404).json({
+        success: false,
+        message: 'Utilisateur non trouvé',
+      });
+      return;
+    }
+
+    // Mettre à jour le mot de passe
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Mot de passe réinitialisé avec succès',
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          role: user.role,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Créer un compte restaurant (Admin only)
+ */
+export const createRestaurantAccount = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { name, email, phone, password } = req.body;
+
+    // Validation
+    if (!name || !phone || !password) {
+      res.status(400).json({
+        success: false,
+        message: 'Nom, téléphone et mot de passe requis',
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      res.status(400).json({
+        success: false,
+        message: 'Le mot de passe doit contenir au moins 6 caractères',
+      });
+      return;
+    }
+
+    // Vérifier que c'est un admin
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Seul un administrateur peut créer un compte restaurant',
+      });
+      return;
+    }
+
+    // Normaliser le téléphone
+    const normalizedPhone = normalizeTogoPhone(phone);
+
+    // Vérifier si ce téléphone existe déjà
+    const existingUser = await User.findOne({ phone: normalizedPhone });
+    if (existingUser) {
+      res.status(400).json({
+        success: false,
+        message: 'Ce numéro de téléphone est déjà utilisé',
+      });
+      return;
+    }
+
+    // Vérifier s'il y a déjà un compte restaurant
+    const existingRestaurant = await User.findOne({ role: 'restaurant' });
+    if (existingRestaurant) {
+      res.status(400).json({
+        success: false,
+        message: 'Un compte restaurant existe déjà',
+      });
+      return;
+    }
+
+    // Créer le compte restaurant
+    const restaurantUser = await User.create({
+      name,
+      email: email || undefined,
+      phone: normalizedPhone,
+      password,
+      role: 'restaurant',
+      isActive: true,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Compte restaurant créé avec succès',
+      data: {
+        user: {
+          id: restaurantUser._id,
+          name: restaurantUser.name,
+          email: restaurantUser.email,
+          phone: restaurantUser.phone,
+          role: restaurantUser.role,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Récupérer les infos du restaurant (Public - pour Socket)
+ */
+export const getRestaurantInfo = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    console.log('📡 [getRestaurantInfo] Recherche du restaurant avec role: restaurant');
+    const restaurant = await User.findOne({ role: 'restaurant' }).select('-password');
+    console.log('🔍 [getRestaurantInfo] Résultat:', restaurant);
+
+    if (!restaurant) {
+      console.warn('⚠️ [getRestaurantInfo] Aucun restaurant trouvé en BD');
+      res.status(404).json({
+        success: false,
+        message: 'Restaurant non trouvé',
+      });
+      return;
+    }
+
+    console.log('✅ [getRestaurantInfo] Restaurant trouvé:', restaurant.name);
+    res.status(200).json({
+      success: true,
+      data: {
+        restaurant: {
+          id: restaurant._id,
+          name: restaurant.name,
+          email: restaurant.email,
+          phone: restaurant.phone,
+          role: restaurant.role,
+        },
+      },
+    });
+  } catch (error) {
+    console.error('❌ [getRestaurantInfo] Erreur:', error);
+    next(error);
+  }
+};
+
+/**
+ * Mettre à jour le compte restaurant (Admin only)
+ */
+export const updateRestaurantAccount = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { name, email, phone, password } = req.body;
+
+    // Vérifier que c'est un admin
+    if (req.user?.role !== 'admin') {
+      res.status(403).json({
+        success: false,
+        message: 'Seul un administrateur peut modifier le compte restaurant',
+      });
+      return;
+    }
+
+    // Récupérer le compte restaurant
+    const restaurant = await User.findOne({ role: 'restaurant' });
+
+    if (!restaurant) {
+      res.status(404).json({
+        success: false,
+        message: 'Restaurant non trouvé',
+      });
+      return;
+    }
+
+    // Mettre à jour les champs
+    if (name) restaurant.name = name;
+    if (email) restaurant.email = email;
+
+    // Si le téléphone change
+    if (phone) {
+      const normalizedPhone = normalizeTogoPhone(phone);
+
+      if (normalizedPhone !== restaurant.phone) {
+        const existingUser = await User.findOne({ phone: normalizedPhone });
+
+        if (existingUser && existingUser._id.toString() !== restaurant._id.toString()) {
+          res.status(400).json({
+            success: false,
+            message: 'Ce numéro de téléphone est déjà utilisé',
+          });
+          return;
+        }
+
+        restaurant.phone = normalizedPhone;
+      }
+    }
+
+    // Si le mot de passe change
+    if (password) {
+      if (password.length < 6) {
+        res.status(400).json({
+          success: false,
+          message: 'Le mot de passe doit contenir au moins 6 caractères',
+        });
+        return;
+      }
+      restaurant.password = password;
+    }
+
+    await restaurant.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Compte restaurant modifié avec succès',
+      data: {
+        user: {
+          id: restaurant._id,
+          name: restaurant.name,
+          email: restaurant.email,
+          phone: restaurant.phone,
+          role: restaurant.role,
+        },
+      },
     });
   } catch (error) {
     next(error);
