@@ -13,7 +13,6 @@ export const USER_ROLES = {
 // Statuts de commande
 export const ORDER_STATUS = {
   PENDING: 'pending',
-  ACCEPTED: 'accepted',
   READY: 'ready',
   DELIVERING: 'delivering',
   DELIVERED: 'delivered',

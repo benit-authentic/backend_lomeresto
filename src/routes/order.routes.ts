@@ -5,6 +5,9 @@ import {
   getOrderById,
   getAllOrders,
   updateOrderStatus,
+  assignDriverToOrder,
+  markAsReady,
+  assignDriverAndStartDelivery,
   cancelOrder,
   getTodayStats,
   reorder,
@@ -211,7 +214,7 @@ router.get(
  *             properties:
  *               status:
  *                 type: string
- *                 enum: [pending, accepted, ready, delivering, delivered, cancelled]
+ *                 enum: [pending, ready, delivering, delivered, cancelled]
  *     responses:
  *       200:
  *         description: Statut mis à jour
@@ -221,6 +224,103 @@ router.patch(
   protect,
   restrictTo('admin', 'restaurant'),
   updateOrderStatus
+);
+
+/**
+ * @swagger
+ * /api/orders/{id}/ready:
+ *   patch:
+ *     summary: Marquer une commande comme prête
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Commande marquée comme prête
+ */
+router.patch(
+  '/:id/ready',
+  protect,
+  restrictTo('admin', 'restaurant'),
+  markAsReady
+);
+
+/**
+ * @swagger
+ * /api/orders/{id}/assign-driver:
+ *   patch:
+ *     summary: Attribuer un livreur à une commande
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - driverId
+ *             properties:
+ *               driverId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Livreur attribué
+ */
+router.patch(
+  '/:id/assign-driver',
+  protect,
+  restrictTo('admin', 'restaurant'),
+  assignDriverToOrder
+);
+
+/**
+ * @swagger
+ * /api/orders/{id}/assign-driver-and-start:
+ *   patch:
+ *     summary: Assigner un livreur et commencer la livraison
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - driverId
+ *             properties:
+ *               driverId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Livreur assigné et livraison commencée
+ */
+router.patch(
+  '/:id/assign-driver-and-start',
+  protect,
+  restrictTo('admin', 'restaurant'),
+  assignDriverAndStartDelivery
 );
 
 /**

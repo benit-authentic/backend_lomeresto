@@ -7,8 +7,8 @@ import Restaurant from '../models/Restaurant.js';
 import type { AuthRequest } from '../types/index.js';
 import { calculateLoyaltyPoints } from '../services/pointsService.js';
 import { validateOrderData } from '../utils/validators.js';
-import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS } from '../utils/constants.js';
-import { emitNewOrder, emitOrderStatusUpdate, emitLoyaltyPointsUpdate, emitNewOrderReady } from '../config/socket.js';
+import { ERROR_MESSAGES, SUCCESS_MESSAGES, ORDER_STATUS, USER_ROLES } from '../utils/constants.js';
+import { emitNewOrder, emitOrderStatusUpdate, emitLoyaltyPointsUpdate, emitNewOrderReady, emitOrderTaken, getIO } from '../config/socket.js';
 import {
   calculateDistance,
   calculateDeliveryFee as calculateFeeByDistance,
@@ -241,6 +241,7 @@ export const getMyOrders = async (
   try {
     const orders = await Order.find({ customer: req.user!.id })
       .populate('restaurant', 'name logo phone')
+      .populate('assignedDriver', 'name phone')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -265,6 +266,7 @@ export const getOrderById = async (
     const order = await Order.findById(req.params.id)
       .populate('customer', 'name phone email')
       .populate('restaurant', 'name phone whatsappNumber logo')
+      .populate('assignedDriver', 'name phone')
       .populate('items.menuItem', 'name imageUrl');
 
     if (!order) {
@@ -321,6 +323,7 @@ export const getAllOrders = async (
     const orders = await Order.find(filter)
       .populate('customer', 'name phone email')
       .populate('restaurant', 'name')
+      .populate('assignedDriver', 'name phone')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -334,7 +337,7 @@ export const getAllOrders = async (
 };
 
 /**
- * Mettre à jour le statut d'une commande
+ * Mettre à jour le statut d'une commande (uniquement pour delivering → delivered)
  */
 export const updateOrderStatus = async (
   req: AuthRequest,
@@ -357,11 +360,7 @@ export const updateOrderStatus = async (
     // Mettre à jour le statut
     order.status = status;
 
-    if (status === ORDER_STATUS.ACCEPTED) {
-      order.acceptedAt = new Date();
-    } else if (status === ORDER_STATUS.READY) {
-      order.readyAt = new Date();
-    } else if (status === ORDER_STATUS.DELIVERED) {
+    if (status === ORDER_STATUS.DELIVERED) {
       order.deliveredAt = new Date();
     }
 
@@ -385,27 +384,297 @@ export const updateOrderStatus = async (
       console.error('❌ Erreur lors de l\'émission de la notification Socket.io:', error);
     }
 
-    // 🔔 Si commande passe en "ready" (prête), notifier TOUS les livreurs
-    if (status === ORDER_STATUS.READY && !order.assignedDriver) {
-      try {
-        emitNewOrderReady({
-          orderId: order._id.toString(),
-          orderNumber: order.orderNumber,
-          clientName: (order.customer as any).name,
-          deliveryAddress: order.deliveryAddress,
-          totalAmount: order.totalAmount,
-          distance: order.distance,
-          estimatedDeliveryTime: order.estimatedDeliveryTime,
-        });
-        console.log(`📡 Notification newOrderReady envoyée à TOUS les livreurs pour #${order.orderNumber}`);
-      } catch (error) {
-        console.error('❌ Erreur lors de l\'envoi de la notification aux livreurs:', error);
-      }
+    res.status(200).json({
+      success: true,
+      message: SUCCESS_MESSAGES.ORDER_UPDATED,
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Marquer une commande comme prête (les livreurs peuvent la prendre)
+ */
+export const markAsReady = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    if (order.status !== ORDER_STATUS.PENDING) {
+      res.status(400).json({
+        success: false,
+        message: 'Seules les commandes en attente peuvent être marquées comme prêtes',
+      });
+      return;
+    }
+
+    order.status = ORDER_STATUS.READY;
+    order.readyAt = new Date();
+
+    await order.save();
+    await order.populate([
+      { path: 'customer', select: 'name phone email' },
+      { path: 'restaurant', select: 'name phone whatsappNumber' },
+    ]);
+
+    // Notifier le client
+    try {
+      emitOrderStatusUpdate(
+        order.customer._id.toString(),
+        order._id.toString(),
+        order.status
+      );
+    } catch (error) {
+      console.error('❌ Erreur notification client:', error);
+    }
+
+    // Notifier TOUS les livreurs que la commande est prête !
+    try {
+      emitNewOrderReady({
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+        clientName: (order.customer as any).name,
+        deliveryAddress: order.deliveryAddress,
+        totalAmount: order.totalAmount,
+        distance: order.distance,
+        estimatedDeliveryTime: order.estimatedDeliveryTime,
+      });
+      console.log(`📡 Notification newOrderReady envoyée à TOUS les livreurs pour #${order.orderNumber}`);
+    } catch (error) {
+      console.error('❌ Erreur lors de l\'émission de la notification aux livreurs:', error);
     }
 
     res.status(200).json({
       success: true,
-      message: SUCCESS_MESSAGES.ORDER_UPDATED,
+      message: 'Commande marquée comme prête',
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Assigner un livreur et commencer la livraison
+ */
+export const assignDriverAndStartDelivery = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { driverId } = req.body;
+
+    if (!driverId) {
+      res.status(400).json({
+        success: false,
+        message: 'ID du livreur requis',
+      });
+      return;
+    }
+
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    if (order.status !== ORDER_STATUS.PENDING && order.status !== ORDER_STATUS.READY) {
+      res.status(400).json({
+        success: false,
+        message: 'Seules les commandes en attente ou prêtes peuvent être assignées à un livreur',
+      });
+      return;
+    }
+
+    const driver = await User.findOne({
+      _id: driverId,
+      role: USER_ROLES.DELIVERY_DRIVER,
+      isActive: true,
+    });
+
+    if (!driver) {
+      res.status(404).json({
+        success: false,
+        message: 'Livreur introuvable ou inactif',
+      });
+      return;
+    }
+
+    order.assignedDriver = driver._id;
+    order.status = ORDER_STATUS.DELIVERING;
+    order.readyAt = order.readyAt || new Date();
+
+    await order.save();
+    await order.populate([
+      { path: 'customer', select: 'name phone email' },
+      { path: 'restaurant', select: 'name phone whatsappNumber' },
+      { path: 'assignedDriver', select: 'name phone' },
+    ]);
+
+    try {
+      emitOrderStatusUpdate(
+        order.customer._id.toString(),
+        order._id.toString(),
+        order.status
+      );
+    } catch (error) {
+      console.error('❌ Erreur notification client:', error);
+    }
+
+    try {
+      const io = getIO();
+      io.to('delivery-drivers').emit('orderTaken', {
+        orderId: order._id.toString(),
+      } as never);
+    } catch (error) {
+      console.error('❌ Erreur notification livreurs:', error);
+    }
+
+    try {
+      const restaurant = await Restaurant.findById(order.restaurant);
+      if (restaurant) {
+        emitOrderTaken(restaurant.owner.toString(), {
+          orderId: order._id.toString(),
+          orderNumber: order.orderNumber,
+          driverName: driver.name,
+        });
+      }
+    } catch (error) {
+      console.error('❌ Erreur notification restaurant:', error);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Livreur assigné et livraison commencée',
+      data: { order },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Attribuer un livreur à une commande (Restaurant/Admin)
+ */
+export const assignDriverToOrder = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { driverId } = req.body;
+
+    if (!driverId) {
+      res.status(400).json({
+        success: false,
+        message: 'ID du livreur requis',
+      });
+      return;
+    }
+
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      res.status(404).json({
+        success: false,
+        message: ERROR_MESSAGES.ORDER_NOT_FOUND,
+      });
+      return;
+    }
+
+    if (order.status !== ORDER_STATUS.READY) {
+      res.status(400).json({
+        success: false,
+        message: 'Seules les commandes prêtes peuvent être assignées à un livreur',
+      });
+      return;
+    }
+
+    if (order.assignedDriver) {
+      res.status(400).json({
+        success: false,
+        message: 'Cette commande est déjà assignée à un livreur',
+      });
+      return;
+    }
+
+    const driver = await User.findOne({
+      _id: driverId,
+      role: USER_ROLES.DELIVERY_DRIVER,
+      isActive: true,
+    });
+
+    if (!driver) {
+      res.status(404).json({
+        success: false,
+        message: 'Livreur introuvable ou inactif',
+      });
+      return;
+    }
+
+    order.assignedDriver = driver._id;
+    order.status = ORDER_STATUS.DELIVERING;
+    await order.save();
+
+    await order.populate([
+      { path: 'customer', select: 'name phone email' },
+      { path: 'restaurant', select: 'name phone whatsappNumber' },
+      { path: 'assignedDriver', select: 'name phone' },
+    ]);
+
+    try {
+      emitOrderStatusUpdate(
+        order.customer._id.toString(),
+        order._id.toString(),
+        order.status
+      );
+    } catch (error) {
+      console.error('❌ Erreur notification client (assignation livreur):', error);
+    }
+
+    try {
+      const io = getIO();
+      io.to('delivery-drivers').emit('orderTaken', {
+        orderId: order._id.toString(),
+      } as never);
+    } catch (error) {
+      console.error('❌ Erreur notification livreurs (assignation):', error);
+    }
+
+    try {
+      const restaurant = await Restaurant.findById(order.restaurant);
+      if (restaurant) {
+        emitOrderTaken(restaurant.owner.toString(), {
+          orderId: order._id.toString(),
+          orderNumber: order.orderNumber,
+          driverName: driver.name,
+        });
+      }
+    } catch (error) {
+      console.error('❌ Erreur notification restaurant (assignation livreur):', error);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Livreur attribué avec succès',
       data: { order },
     });
   } catch (error) {
