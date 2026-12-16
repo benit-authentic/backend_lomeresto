@@ -1,16 +1,14 @@
 <div align="center">
 
-# 🍽️ Lomé Food Express
+# 🍽️ Lom Express Eats — Backend
 
-### Plateforme de commande de repas en ligne pour Lomé, Togo
+### API de commande et de livraison de repas, personnalisable par restaurant
 
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-5.2-lightgrey.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-9.1-green.svg)](https://www.mongodb.com/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.8-black.svg)](https://socket.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
 [Installation](#-installation) • [Configuration](#️-configuration) • [Documentation](#-documentation) • [API Routes](#️-routes-api) • [Support](#-support)
 
 </div>
@@ -19,7 +17,9 @@
 
 ## 📖 À propos
 
-**Lomé Food Express** est une API REST complète développée avec Node.js, TypeScript et Express pour gérer une plateforme de commande de repas en ligne destinée aux restaurants de Lomé, Togo. L'API offre des fonctionnalités avancées incluant :
+**Lom Express Eats** est une solution web de commande et de livraison de repas conçue pour être personnalisée et déployée indépendamment par différents restaurants. Ce dépôt contient l'API backend d'un socle réutilisable pour les commandes, les menus, les clients, les livraisons en temps réel et la fidélité.
+
+Chaque déploiement est configuré pour un restaurant. L'API fournit notamment :
 
 - 🔐 Authentification JWT multi-rôles (Client, Restaurant, Admin)
 - 📱 Connexion par téléphone (adapté au Togo) avec email optionnel
@@ -88,8 +88,8 @@ Avant de commencer, assurez-vous d'avoir installé :
 ### 1. Cloner le repository
 
 ```bash
-git clone https://github.com/votre-username/lomeresto.git
-cd lomeresto
+git clone https://github.com/benit-authentic/backend_lomeresto.git
+cd backend_lomeresto
 ```
 
 ### 2. Installer les dépendances
@@ -189,11 +189,7 @@ http://localhost:5000/api-docs
 
 ### 📖 Guides détaillés
 
-- [**Guide Backend**](.me/BACKEND_GUIDE.md) - Architecture et patterns
-- [**Guide Cloudinary**](CLOUDINARY_GUIDE.md) - Upload et gestion d'images
-- [**Guide Socket.io**](SOCKETIO_GUIDE.md) - WebSockets et temps réel
-- [**Guide Swagger**](SWAGGER_GUIDE.md) - Documentation API
-- [**Description du projet**](.me/description_projet.md) - Spécifications complètes
+La documentation interactive des routes est disponible sur `http://localhost:5000/api-docs` après le démarrage du serveur. Le frontend associé est dans le dépôt [lom-express-eats](https://github.com/benit-authentic/lom-express-eats).
 
 ---
 
@@ -525,7 +521,7 @@ Les contributions sont les bienvenues !
 
 ## 📝 License
 
-Ce projet est sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
+Le fichier `package.json` déclare la licence ISC, mais ce dépôt ne contient pas de fichier de licence. Sa visibilité publique ne constitue pas à elle seule une autorisation de réutilisation ou de redistribution.
 
 ---
 
