@@ -9,32 +9,32 @@
 [![Express](https://img.shields.io/badge/Express-5.2-lightgrey.svg)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-9.1-green.svg)](https://www.mongodb.com/)
 [![Socket.io](https://img.shields.io/badge/Socket.io-4.8-black.svg)](https://socket.io/)
-[Installation](#-installation) • [Configuration](#️-configuration) • [Documentation](#-documentation) • [API Routes](#️-routes-api) • [Support](#-support)
+[Installation](#installation) • [Configuration](#configuration) • [Documentation](#documentation) • [Routes API](#routes-api) • [Auteur](#auteur)
 
 </div>
 
 ---
 
-## 📖 À propos
+## À propos
 
 **Lom Express Eats** est une solution web de commande et de livraison de repas conçue pour être personnalisée et déployée indépendamment par différents restaurants. Ce dépôt contient l'API backend d'un socle réutilisable pour les commandes, les menus, les clients, les livraisons en temps réel et la fidélité.
 
 Chaque déploiement est configuré pour un restaurant. L'API fournit notamment :
 
-- 🔐 Authentification JWT multi-rôles (Client, Restaurant, Admin)
-- 📱 Connexion par téléphone (adapté au Togo) avec email optionnel
-- 🍕 Gestion complète du menu avec upload d'images optimisées
-- 📦 Système de commandes en temps réel avec Socket.io
-- 💳 Calcul automatique des frais de livraison par zone GPS
-- ⭐ Programme de fidélité avec accumulation de points
-- 📄 Génération automatique de reçus PDF
-- 📊 Dashboard administrateur avec statistiques détaillées
-- 🔔 Notifications push en temps réel
-- 🛡️ Système anti-fraude avec gestion de bannissement
+- Authentification JWT multi-rôles (Client, Restaurant, Admin)
+- Connexion par téléphone (adapté au Togo) avec email optionnel
+- Gestion complète du menu avec upload d'images optimisées
+- Système de commandes en temps réel avec Socket.io
+- Calcul automatique des frais de livraison par zone GPS
+- Programme de fidélité avec accumulation de points
+- Génération automatique de reçus PDF
+- Dashboard administrateur avec statistiques détaillées
+- Notifications push en temps réel
+- Système anti-fraude avec gestion de bannissement
 
 ---
 
-## 🚀 Tech Stack
+## Technologies
 
 <table>
   <tr>
@@ -71,7 +71,7 @@ Chaque déploiement est configuré pour un restaurant. L'API fournit notamment :
 
 ---
 
-## 📋 Prérequis
+## Prérequis
 
 Avant de commencer, assurez-vous d'avoir installé :
 
@@ -83,7 +83,7 @@ Avant de commencer, assurez-vous d'avoir installé :
 
 ---
 
-## 🔧 Installation
+## Installation
 
 ### 1. Cloner le repository
 
@@ -132,7 +132,7 @@ CLIENT_URL=http://localhost:5173
 WHATSAPP_BUSINESS_NUMBER=+22890123456
 ```
 
-> ⚠️ **Important:** Ne committez jamais le fichier `.env` ! Il est déjà dans `.gitignore`.
+> **Important :** Ne committez jamais le fichier `.env` ! Il est déjà dans `.gitignore`.
 
 ### 4. Lancer le serveur
 
@@ -150,11 +150,11 @@ npm start
 npm run seed
 ```
 
-Le serveur démarre sur `http://localhost:5000` 🚀
+Le serveur démarre sur `http://localhost:5000`.
 
 ---
 
-## ⚙️ Configuration
+## Configuration
 
 ### Variables d'environnement détaillées
 
@@ -170,9 +170,9 @@ Le serveur démarre sur `http://localhost:5000` 🚀
 
 ---
 
-## 📚 Documentation
+## Documentation
 
-### 📄 Swagger/OpenAPI
+### Swagger/OpenAPI
 
 Une documentation interactive complète de l'API est disponible via Swagger UI :
 
@@ -181,19 +181,17 @@ http://localhost:5000/api-docs
 ```
 
 **Fonctionnalités Swagger :**
-- 🔍 Exploration interactive de tous les endpoints
-- 🧪 Testeur de requêtes intégré
-- 🔐 Authentification JWT intégrée
-- 📋 Schémas de données détaillés
-- 💾 Export au format OpenAPI 3.0
-
-### 📖 Guides détaillés
+- Exploration interactive des endpoints
+- Testeur de requêtes intégré
+- Authentification JWT intégrée
+- Schémas de données détaillés
+- Export au format OpenAPI 3.0
 
 La documentation interactive des routes est disponible sur `http://localhost:5000/api-docs` après le démarrage du serveur. Le frontend associé est dans le dépôt [lom-express-eats](https://github.com/benit-authentic/lom-express-eats).
 
 ---
 
-## 📁 Structure du Projet
+## Structure du projet
 
 ```
 lomeresto/
@@ -253,78 +251,78 @@ lomeresto/
 
 ---
 
-## 🛣️ Routes API
+## Routes API
 
-### 🔐 Authentification (`/api/auth`)
+### Authentification (`/api/auth`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `POST` | `/register` | Inscription (téléphone obligatoire, email optionnel) | ❌ |
-| `POST` | `/login` | Connexion (téléphone ou email) | ❌ |
-| `GET` | `/profile` | Profil utilisateur | ✅ |
+| `POST` | `/register` | Inscription (téléphone obligatoire, email optionnel) | Public |
+| `POST` | `/login` | Connexion (téléphone ou email) | Public |
+| `GET` | `/profile` | Profil utilisateur | Authentification requise |
 
-**📝 Note:** L'inscription requiert un **numéro de téléphone togolais** (obligatoire) et l'**email est optionnel**. La connexion peut se faire par téléphone (recommandé) ou email si fourni.
+**Note :** L'inscription requiert un **numéro de téléphone togolais** (obligatoire) et l'**email est optionnel**. La connexion peut se faire par téléphone (recommandé) ou email si fourni.
 
-### 🍽️ Menu (`/api/menu`)
+### Menu (`/api/menu`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `GET` | `/` | Liste des plats | ❌ |
-| `GET` | `/featured` | Plats en vedette | ❌ |
-| `GET` | `/:id` | Détails d'un plat | ❌ |
-| `POST` | `/` | Créer un plat | ✅ Admin/Restaurant |
-| `PUT` | `/:id` | Modifier un plat | ✅ Admin/Restaurant |
-| `DELETE` | `/:id` | Supprimer un plat | ✅ Admin/Restaurant |
-| `PATCH` | `/:id/availability` | Toggle disponibilité | ✅ Admin/Restaurant |
+| `GET` | `/` | Liste des plats | Public |
+| `GET` | `/featured` | Plats en vedette | Public |
+| `GET` | `/:id` | Détails d'un plat | Public |
+| `POST` | `/` | Créer un plat | Admin ou restaurant |
+| `PUT` | `/:id` | Modifier un plat | Admin ou restaurant |
+| `DELETE` | `/:id` | Supprimer un plat | Admin ou restaurant |
+| `PATCH` | `/:id/availability` | Toggle disponibilité | Admin ou restaurant |
 
-### 📦 Commandes (`/api/orders`)
+### Commandes (`/api/orders`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `POST` | `/` | Créer une commande | ✅ Client |
-| `GET` | `/my-orders` | Mes commandes | ✅ Client |
-| `GET` | `/:id` | Détails d'une commande | ✅ |
-| `POST` | `/:id/reorder` | Recommander | ✅ Client |
-| `PATCH` | `/:id/cancel` | Annuler une commande | ✅ Client |
-| `GET` | `/` | Toutes les commandes | ✅ Admin |
-| `PATCH` | `/:id/status` | Modifier le statut | ✅ Admin/Restaurant |
-| `GET` | `/stats/today` | Statistiques du jour | ✅ Admin |
+| `POST` | `/` | Créer une commande | Client |
+| `GET` | `/my-orders` | Mes commandes | Client |
+| `GET` | `/:id` | Détails d'une commande | Authentification requise |
+| `POST` | `/:id/reorder` | Recommander | Client |
+| `PATCH` | `/:id/cancel` | Annuler une commande | Client |
+| `GET` | `/` | Toutes les commandes | Admin |
+| `PATCH` | `/:id/status` | Modifier le statut | Admin ou restaurant |
+| `GET` | `/stats/today` | Statistiques du jour | Admin |
 
-### 👤 Utilisateurs (`/api/users`)
+### Utilisateurs (`/api/users`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `GET` | `/profile` | Mon profil | ✅ |
-| `GET` | `/loyalty-points` | Mes points de fidélité | ✅ Client |
-| `POST` | `/addresses` | Ajouter une adresse | ✅ |
-| `PUT` | `/addresses/:id` | Modifier une adresse | ✅ |
-| `DELETE` | `/addresses/:id` | Supprimer une adresse | ✅ |
+| `GET` | `/profile` | Mon profil | Authentification requise |
+| `GET` | `/loyalty-points` | Mes points de fidélité | Client |
+| `POST` | `/addresses` | Ajouter une adresse | Authentification requise |
+| `PUT` | `/addresses/:id` | Modifier une adresse | Authentification requise |
+| `DELETE` | `/addresses/:id` | Supprimer une adresse | Authentification requise |
 
-### 🛡️ Administration (`/api/admin`)
+### Administration (`/api/admin`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `GET` | `/dashboard/stats` | Statistiques complètes | ✅ Admin/Restaurant |
-| `GET` | `/users` | Liste des utilisateurs | ✅ Admin/Restaurant |
-| `PATCH` | `/users/:id/ban` | Bannir un utilisateur | ✅ Admin/Restaurant |
-| `PATCH` | `/users/:id/unban` | Débannir | ✅ Admin/Restaurant |
-| `GET` | `/orders/:id/pdf` | Générer PDF de commande | ✅ Admin/Restaurant |
+| `GET` | `/dashboard/stats` | Statistiques complètes | Admin ou restaurant |
+| `GET` | `/users` | Liste des utilisateurs | Admin ou restaurant |
+| `PATCH` | `/users/:id/ban` | Bannir un utilisateur | Admin ou restaurant |
+| `PATCH` | `/users/:id/unban` | Débannir | Admin ou restaurant |
+| `GET` | `/orders/:id/pdf` | Générer PDF de commande | Admin ou restaurant |
 
-### 🗺️ Zones de livraison (`/api/zones`)
+### Zones de livraison (`/api/zones`)
 
-| Méthode | Endpoint | Description | Auth |
+| Méthode | Endpoint | Description | Accès |
 |---------|----------|-------------|------|
-| `GET` | `/` | Liste des zones | ❌ |
-| `POST` | `/calculate-fee` | Calculer frais de livraison | ❌ |
-| `POST` | `/` | Créer une zone | ✅ Admin/Restaurant |
-| `PUT` | `/:id` | Modifier une zone | ✅ Admin/Restaurant |
-| `DELETE` | `/:id` | Supprimer une zone | ✅ Admin/Restaurant |
+| `GET` | `/` | Liste des zones | Public |
+| `POST` | `/calculate-fee` | Calculer frais de livraison | Public |
+| `POST` | `/` | Créer une zone | Admin ou restaurant |
+| `PUT` | `/:id` | Modifier une zone | Admin ou restaurant |
+| `DELETE` | `/:id` | Supprimer une zone | Admin ou restaurant |
 
 ---
 
-## 🔌 WebSocket Events (Socket.io)
+## WebSocket (Socket.io)
 
-### 📡 Événements serveur → client
+### Événements serveur vers client
 
 | Event | Description | Payload |
 |-------|-------------|---------|
@@ -332,7 +330,7 @@ lomeresto/
 | `order-status-update` | Changement de statut (→ client) | `{ orderId, status }` |
 | `admin-notification` | Notification admin | `{ type, message, data }` |
 
-### 📤 Événements client → serveur
+### Événements client vers serveur
 
 | Event | Description | Payload |
 |-------|-------------|---------|
@@ -349,7 +347,7 @@ const socket = io('http://localhost:5000', {
 
 ---
 
-## 🔐 Authentification & Autorisation
+## Authentification et autorisation
 
 ### JWT (JSON Web Tokens)
 
@@ -398,58 +396,56 @@ POST /api/auth/login
 | `restaurant` | Gérer le menu, voir toutes les commandes, modifier les statuts, gérer les zones de livraison, bannir des clients, générer des factures PDF, accès au dashboard |
 | `admin` | Accès complet (mêmes permissions que restaurant + gestion technique) |
 
-**🏪 Note:** Le système est conçu pour un **mono-restaurant**. Le rôle `restaurant` est le propriétaire qui gère tout de manière autonome.
+**Note :** Le système est conçu pour un **mono-restaurant**. Le rôle `restaurant` est le propriétaire qui gère tout de manière autonome.
 
----
-
-## 🌟 Fonctionnalités principales
+## Fonctionnalités principales
 
 <table>
   <tr>
-    <td>✅ <strong>Authentification JWT</strong></td>
+    <td><strong>Authentification JWT</strong></td>
     <td>Sécurité renforcée avec tokens signés</td>
   </tr>
   <tr>
-    <td>✅ <strong>Upload d'images</strong></td>
+    <td><strong>Upload d'images</strong></td>
     <td>Cloudinary + compression Sharp</td>
   </tr>
   <tr>
-    <td>✅ <strong>Points de fidélité</strong></td>
+    <td><strong>Points de fidélité</strong></td>
     <td>Système double compteur: 1 point = 5 000 FCFA (total à vie + saison)</td>
   </tr>
   <tr>
-    <td>✅ <strong>Notifications temps réel</strong></td>
+    <td><strong>Notifications temps réel</strong></td>
     <td>Socket.io pour les mises à jour instantanées</td>
   </tr>
   <tr>
-    <td>✅ <strong>Génération de PDF</strong></td>
+    <td><strong>Génération de PDF</strong></td>
     <td>Reçus de livraison automatiques avec PDFKit</td>
   </tr>
   <tr>
-    <td>✅ <strong>Zones de livraison</strong></td>
+    <td><strong>Zones de livraison</strong></td>
     <td>Calcul GPS des frais par zone géographique</td>
   </tr>
   <tr>
-    <td>✅ <strong>Dashboard admin</strong></td>
+    <td><strong>Dashboard admin</strong></td>
     <td>Statistiques détaillées et gestion centralisée</td>
   </tr>
   <tr>
-    <td>✅ <strong>Anti-fraude</strong></td>
+    <td><strong>Anti-fraude</strong></td>
     <td>Système de bannissement d'utilisateurs</td>
   </tr>
   <tr>
-    <td>✅ <strong>ES Modules</strong></td>
+    <td><strong>ES Modules</strong></td>
     <td>TypeScript moderne avec NodeNext</td>
   </tr>
   <tr>
-    <td>✅ <strong>Documentation Swagger</strong></td>
+    <td><strong>Documentation Swagger</strong></td>
     <td>API interactive testable en ligne</td>
   </tr>
 </table>
 
 ---
 
-## 🧪 Scripts disponibles
+## Scripts disponibles
 
 ```bash
 # Développement avec hot-reload
@@ -471,7 +467,7 @@ npm run format
 
 ---
 
-## 🐳 Docker (Optionnel)
+## Docker (optionnel)
 
 ```dockerfile
 # Dockerfile
@@ -491,7 +487,7 @@ docker run -p 5000:5000 --env-file .env lome-food-express-api
 
 ---
 
-## 🚢 Déploiement
+## Déploiement
 
 ### Render / Railway / Heroku
 
@@ -507,7 +503,7 @@ docker run -p 5000:5000 --env-file .env lome-food-express-api
 
 ---
 
-## 🤝 Contribution
+## Contribution
 
 Les contributions sont les bienvenues ! 
 
@@ -519,24 +515,22 @@ Les contributions sont les bienvenues !
 
 ---
 
-## 📝 License
+## Licence
 
 Le fichier `package.json` déclare la licence ISC, mais ce dépôt ne contient pas de fichier de licence. Sa visibilité publique ne constitue pas à elle seule une autorisation de réutilisation ou de redistribution.
 
 ---
 
-## 👨‍💻 Auteur
+## Auteur
 
-**Bénit EDOUH-SEWA**  
-💻 Développeur Fullstack Web & Mobile  
-🌍 Lomé, Togo
+**Bénit EDOUH-SEWA**
+Développeur Fullstack Web & Mobile
+Lomé, Togo
 
 ---
 
 <div align="center">
 
-**⭐ Si ce projet vous plaît, n'hésitez pas à lui donner une étoile !**
-
-Made with ❤️ in Togo 🇹🇬
+Développé au Togo.
 
 </div>
